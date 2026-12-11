@@ -102,6 +102,33 @@ table.esp th{background:#F1F3F5}
   #print{display:block;padding:0;font-size:12px;color:#000}
   @page{size:A4;margin:14mm}
 }
+
+.tb{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:74px;height:46px;border:1px solid #CBD1D8;border-radius:8px;background:#fff;cursor:pointer;padding:0 6px;line-height:1.15}
+.tb small{font-size:10px;color:var(--mu)}.tb b{font-size:15px;font-weight:600}.tb.vz b{color:#9AA4AF}.tb.ok{border-color:#9DBEDF;background:#F7FAFD}
+.fn{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;white-space:nowrap}
+.nmchips{display:flex;flex-wrap:wrap;gap:6px}
+.nmchip{border:1px solid var(--bd);background:#fff;border-radius:999px;padding:8px 12px;font-size:13px;cursor:pointer;color:var(--tx)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fbtn{height:48px;border-radius:10px;border:1px solid var(--bd);background:#fff;font-weight:600;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:8px;padding:0 10px}
+.fbtn i{width:28px;height:22px;border-radius:5px;font-style:normal;font-size:11px;display:flex;align-items:center;justify-content:center}
+.fbtn.on{border:2px solid var(--ac)}
+.mapa{border-collapse:separate;border-spacing:0;font-size:11px}
+.mapa th,.mapa td{border-bottom:1px solid var(--bd2);border-right:1px solid var(--bd2);text-align:center;padding:0;height:30px;min-width:30px}
+.mapa thead th{position:sticky;top:0;background:#fff;z-index:2;font-weight:600;color:var(--mu);height:38px;line-height:1.1}
+.mapa .nmcol{position:sticky;left:0;background:#fff;z-index:1;text-align:left;padding:0 8px;min-width:118px;max-width:118px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:600}
+.mapa thead .nmcol{z-index:3}
+.mapa td.c{cursor:pointer;font-weight:700}
+.mapa .we{background:#F6F7F9}
+.mapa tr.grp td{background:var(--bg);font-weight:700;color:var(--mu);text-align:left;padding:0 8px;height:24px;position:sticky;left:0}
+.rel{border-collapse:separate;border-spacing:0;font-size:12px;width:max-content}
+.rel th,.rel td{border-bottom:1px solid var(--bd2);border-right:1px solid var(--bd2);padding:6px 8px;text-align:right;white-space:nowrap;background:#fff}
+.rel th{background:#F6F7F9;font-weight:600;color:#3B4450;position:sticky;top:0}
+.rel .nmcol{position:sticky;left:0;z-index:1;text-align:left;font-weight:600;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+.rel td small{display:block;font-size:11px;font-weight:600}
+.tabs{display:flex;background:var(--bd2);border-radius:10px;padding:3px}
+.tabs button{flex:1;border:0;background:transparent;padding:9px 0;border-radius:8px;font-weight:600;font-size:14px;color:var(--mu);cursor:pointer}
+.tabs button.on{background:#fff;color:var(--tx);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.zoombtns{display:flex;gap:6px}.zoombtns button{flex:1;height:44px;border:1px solid var(--bd);border-radius:10px;background:#fff;cursor:pointer;font-weight:600}.zoombtns button.on{border:2px solid var(--ac);color:var(--ac)}
 </style>
 </head>
 <body>
@@ -112,11 +139,34 @@ const SUPABASE_URL = 'https://mdtxzjsymlirxtieiydm.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1kdHh6anN5bWxpcnh0aWVpeWRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwMDc0NjQsImV4cCI6MjExMjU4MzQ2NH0.mr8VIE1eUhDqpkj0BQIOEI9Tu3vaWxXgr2Ksxz6QdyI';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
 
-const S = { token: localStorage.getItem('ponto_token'), me: null, dados: null, faixa: null, versao: null, live: false, filtroAno: 'Todos', ordem: 'debito', histAcao: null, histRes: '' };
-const TIPOS = { diurno: 'Diurno · 7h às 19h', noturno: 'Noturno · 19h às 7h', sabado24: 'Sábado 24h · 7h às 7h', domingo24: 'Domingo 24h · 7h às 7h', feriado24: 'Feriado 24h · 7h às 7h' };
-const TIPO_CURTO = { diurno: 'Diurno', noturno: 'Noturno', sabado24: 'Sábado 24h', domingo24: 'Domingo 24h', feriado24: 'Feriado 24h' };
-const DIAS = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
-const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const S = { token: localStorage.getItem('ponto_token'), me: null, dados: null, faixa: null, versao: null, live: false, filtroAno: 'Todos', ordem: 'debito', histAcao: null, histRes: '', histPer: 'tudo', histVal: '', escalaVista: 'cal', bancoVista: 'saldo', rel: null };
+
+// ===== funções do dia =====
+const FUNC = {
+  plantao24: { n: 'Plantão 24h', c: '24', h: true, bg: '#0E5FA8', fg: '#fff' },
+  sabado24: { n: 'Sábado 24h', c: '24', h: true, bg: '#0E5FA8', fg: '#fff' },
+  domingo24: { n: 'Domingo 24h', c: '24', h: true, bg: '#0E5FA8', fg: '#fff' },
+  feriado24: { n: 'Feriado 24h', c: '24', h: true, bg: '#0E5FA8', fg: '#fff' },
+  diurno: { n: 'Plantão diurno 12h', c: 'D', h: true, bg: '#C9DCF0', fg: '#0A3A66' },
+  noturno: { n: 'Plantão noturno 12h', c: 'N', h: true, bg: '#2F3F73', fg: '#fff' },
+  ambulatorio: { n: 'Ambulatório', c: 'A', h: true, bg: '#D3EFE4', fg: '#0F5A3F' },
+  folga: { n: 'Folga', c: 'F', h: false, bg: '#FFE3CC', fg: '#8A3A10' },
+  estagio: { n: 'Estágio fora', c: 'E', h: false, bg: '#E3E6EA', fg: '#3B4450' },
+  ferias: { n: 'Férias', c: 'Fé', h: false, bg: '#E6DAF7', fg: '#3F2775' }
+};
+const HORARIO = { plantao24: '7h às 7h', sabado24: '7h às 7h', domingo24: '7h às 7h', feriado24: '7h às 7h', diurno: '7h às 19h', noturno: '19h às 7h', ambulatorio: '7h às 17h' };
+const ORDEM_COM = ['plantao24', 'sabado24', 'domingo24', 'feriado24', 'diurno', 'noturno', 'ambulatorio'];
+const ORDEM_SEM = ['folga', 'estagio', 'ferias'];
+function funcoesDoDia(dia) {
+  const w = s2d(dia).getDay(); const l = [];
+  if (feriadoEm(dia)) l.push('feriado24');
+  if (w === 6) l.push('sabado24'); else if (w === 0) l.push('domingo24'); else l.push('plantao24');
+  l.push('diurno', 'noturno'); if (w >= 1 && w <= 5) l.push('ambulatorio');
+  l.push('folga', 'estagio', 'ferias'); return l;
+}
+const fnTag = t => `<span class="fn" style="background:${FUNC[t].bg};color:${FUNC[t].fg}">${FUNC[t].n}</span>`;
+const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -133,32 +183,24 @@ const mesFim = s => { const d = s2d(mesIni(s)); d.setMonth(d.getMonth() + 1); d.
 const addMes = (s, n) => { const d = s2d(mesIni(s)); d.setMonth(d.getMonth() + n); return d2s(d); };
 const nomeMes = s => MESES[Number(s.slice(5, 7)) - 1] + ' ' + s.slice(0, 4);
 const segunda = s => { const d = s2d(s); const w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return d2s(d); };
+const diaUtil = s => { const w = s2d(s).getDay(); return w >= 1 && w <= 5; };
 const horaDe = iso => { if (!iso) return ''; const d = new Date(iso); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 const dataHora = iso => { if (!iso) return ''; const d = new Date(iso); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
-function fmtMin(m, sinal = true) {
-  m = Math.round(m || 0); const neg = m < 0; const a = Math.abs(m);
-  return (neg ? '−' : (sinal && m > 0 ? '+' : '')) + Math.floor(a / 60) + 'h' + pad(a % 60);
-}
+function fmtMin(m, sinal = true) { m = Math.round(m || 0); const neg = m < 0; const a = Math.abs(m); return (neg ? '−' : (sinal && m > 0 ? '+' : '')) + Math.floor(a / 60) + 'h' + pad(a % 60); }
 const clsMin = m => m > 0 ? 'pos' : (m < 0 ? 'neg' : 'zero');
 
 // ===== utilidades =====
-function toast(msg, err) {
-  const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg;
-  document.body.appendChild(t); setTimeout(() => t.remove(), err ? 4500 : 2200);
-}
+function toast(msg, err) { const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), err ? 4500 : 2200); }
 async function rpc(fn, args = {}) {
   const { data, error } = await sb.rpc(fn, args);
   if (error) {
     const msg = (error.message || 'Erro de conexão.');
-    if (msg.startsWith('SESSAO')) { localStorage.removeItem('ponto_token'); S.token = null; S.me = null; render(); }
+    if (msg.startsWith('SESSAO')) { localStorage.removeItem('ponto_token'); S.token = null; S.me = null; S.dados = null; render(); }
     throw new Error(msg.replace(/^SESSAO: /, ''));
   }
   return data;
 }
-async function acao(fn, okMsg) {
-  try { const r = await fn(); if (okMsg) toast(okMsg); await recarregar(true); return r; }
-  catch (e) { toast(e.message, true); throw e; }
-}
+async function acao(fn, okMsg) { try { const r = await fn(); if (okMsg) toast(okMsg); await recarregar(true); return r; } catch (e) { toast(e.message, true); throw e; } }
 function modal(html, onMount) {
   const ov = document.createElement('div'); ov.className = 'ov';
   ov.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + html + '</div>';
@@ -170,10 +212,12 @@ function modal(html, onMount) {
 }
 function confirmar(titulo, texto, botao = 'Confirmar', comMotivo = false) {
   return new Promise(res => {
-    modal(`<h2>${esc(titulo)}</h2><div class="sub">${esc(texto)}</div>` +
+    let feito = false; const fim = v => { if (!feito) { feito = true; res(v); } };
+    const ov = modal(`<h2>${esc(titulo)}</h2>${texto ? `<div class="sub">${esc(texto)}</div>` : ''}` +
       (comMotivo ? `<label class="f">Motivo (opcional)<input id="mot" maxlength="200"></label>` : '') +
-      `<div class="row"><button class="btn sec" style="flex:1" data-fechar>Cancelar</button><button class="btn" style="flex:1" id="ok">${esc(botao)}</button></div>`,
-      (el, close) => { $('#ok', el).onclick = () => { const m = comMotivo ? $('#mot', el).value : true; close(); res(m === '' ? ' ' : m); }; el.parentNode.addEventListener('click', e => { if (e.target === el.parentNode) res(null); }); $('[data-fechar]', el).addEventListener('click', () => res(null)); });
+      `<div class="row"><button class="btn sec" style="flex:1" id="cn">Cancelar</button><button class="btn" style="flex:1" id="ok">${esc(botao)}</button></div>`,
+      (el, close) => { $('#ok', el).onclick = () => { const m = comMotivo ? $('#mot', el).value.trim() : ''; close(); fim(m); }; $('#cn', el).onclick = () => { close(); fim(null); }; });
+    ov.addEventListener('click', e => { if (e.target === ov) fim(null); });
   });
 }
 const resById = id => (S.dados?.residentes || []).find(r => r.id === id);
@@ -181,10 +225,43 @@ const resNome = id => resById(id)?.nome || '—';
 const ativos = () => (S.dados?.residentes || []).filter(r => r.ativo);
 function ausenciaEm(rid, dia) { return (S.dados?.ausencias || []).find(a => a.residente_id === rid && dia >= a.inicio && dia <= a.fim); }
 function feriadoEm(dia) { return (S.dados?.feriados || []).find(f => f.data === dia); }
+const doDiaRes = (rid, dia) => (S.dados?.escala || []).filter(e => e.residente_id === rid && e.data === dia);
 function optResidentes(sel) {
   const g = {}; ativos().forEach(r => (g[r.ano] = g[r.ano] || []).push(r));
-  return Object.keys(g).sort().map(a => `<optgroup label="${a}">` + g[a].map(r => `<option value="${r.id}" ${r.id === sel ? 'selected' : ''}>${esc(r.nome)}</option>`).join('') + '</optgroup>').join('');
+  return Object.keys(g).sort().map(a => `<optgroup label="${a}">` + g[a].map(r => `<option value="${r.id}" ${r.id === sel ? 'selected' : ''}>${esc(r.nome)}</option>`).join('') + '</optgroup>').join('') +
+    '<option value="__novo">➕ Cadastrar novo residente…</option>';
 }
+function ligarSelectResidente(sel) {
+  let ant = sel.value;
+  sel.addEventListener('change', () => {
+    if (sel.value !== '__novo') { ant = sel.value; return; }
+    sel.value = ant;
+    editarResidente(null, async id => { sel.innerHTML = '<option value="">Escolha…</option>' + optResidentes(id); sel.value = id; ant = id; });
+  });
+}
+function semFuncao(dia) {
+  if (!diaUtil(dia)) return [];
+  return ativos().filter(r => r.inicio_controle <= dia && !ausenciaEm(r.id, dia) && !doDiaRes(r.id, dia).length);
+}
+// entregar arquivo (compartilhar no celular ou baixar no computador)
+function entregarArquivo(blob, nome, titulo = 'Arquivo pronto') {
+  const file = new File([blob], nome, { type: blob.type });
+  const podeShare = navigator.canShare && navigator.canShare({ files: [file] });
+  const url = URL.createObjectURL(blob);
+  modal(`<h2>${esc(titulo)}</h2><div class="sub">${esc(nome)}</div>
+    ${podeShare ? '<button class="btn" id="sh">Compartilhar / Salvar / Imprimir</button>' : ''}
+    <a class="btn ${podeShare ? 'sec' : ''}" style="display:flex;align-items:center;justify-content:center" href="${url}" download="${esc(nome)}" id="dl">Baixar arquivo</a>
+    <button class="btn sec" data-fechar>Voltar ao app</button>`,
+    (el, close) => {
+      if ($('#sh', el)) $('#sh', el).onclick = async () => { try { await navigator.share({ files: [file], title: nome }); close(); } catch (e) { if (e.name !== 'AbortError') toast('Não foi possível compartilhar. Use "Baixar arquivo".', true); } };
+    });
+}
+function carregarScript(src) { return new Promise((ok, err) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => err(new Error('Sem conexão para gerar o arquivo.')); document.head.appendChild(s); }); }
+
+// ===== tamanho da letra =====
+const ZOOMS = [[0.9, 'A−'], [1, 'A'], [1.15, 'A+'], [1.3, 'A++']];
+function aplicarZoom() { const z = Number(localStorage.getItem('ponto_zoom') || 1); document.documentElement.style.zoom = z; }
+aplicarZoom();
 
 // ===== carregamento e tempo real =====
 function faixaRota() {
@@ -194,15 +271,29 @@ function faixaRota() {
   if (tela === 'residente' || tela === 'espelho') { const m = b || mesIni(hojeS()); return [mesIni(m), mesFim(m)]; }
   return [addD(hojeS(), -7), addD(hojeS(), 1)];
 }
+function faixaHist() {
+  const h = hojeS(), v = S.histVal;
+  switch (S.histPer) {
+    case 'hoje': return [h, h];
+    case '7d': return [addD(h, -6), h];
+    case 'mesatual': return [mesIni(h), mesFim(h)];
+    case 'mes': return v ? [v + '-01', mesFim(v + '-01')] : [null, null];
+    case 'dia': return v ? [v, v] : [null, null];
+    case 'ano': return v ? [v + '-01-01', v + '-12-31'] : [null, null];
+    default: return [null, null];
+  }
+}
 async function recarregar(silencioso) {
   if (!S.token) return;
-  const [de, ate] = faixaRota();
+  const [de, ate] = faixaRota(); const tela = rota()[0];
   try {
-    S.dados = await rpc('carregar', { p_token: S.token, p_de: de, p_ate: ate });
-    S.faixa = de + '|' + ate; S.me = S.dados.me; S.versao = S.dados.versao;
-    if (rota()[0] === 'residente' || rota()[0] === 'espelho') S.extrato = await rpc('extrato', { p_token: S.token, p_rid: rota()[1] });
-    if (rota()[0] === 'historico') S.hist = await rpc('historico', { p_token: S.token, p_acao: S.histAcao, p_residente: S.histRes || null, p_limite: 300 });
-    if (rota()[0] === 'ajustes' && S.me.papel === 'admin') S.chefes = await rpc('listar_chefes', { p_token: S.token });
+    const p = [rpc('carregar', { p_token: S.token, p_de: de, p_ate: ate })];
+    if (tela === 'residente' || tela === 'espelho') p.push(rpc('extrato', { p_token: S.token, p_rid: rota()[1] }).then(x => S.extrato = x));
+    if (tela === 'historico') { const [hd, ha] = faixaHist(); p.push(rpc('historico', { p_token: S.token, p_acao: S.histAcao, p_residente: S.histRes || null, p_limite: 500, p_de: hd, p_ate: ha }).then(x => S.hist = x)); }
+    if (tela === 'banco' && S.bancoVista === 'rel') { const m = S.relMes || mesIni(hojeS()); p.push(rpc('relatorio', { p_token: S.token, p_de: m, p_ate: mesFim(m) }).then(x => S.rel = x)); }
+    const [d] = await Promise.all(p);
+    if (tela === 'ajustes' && d.me.papel === 'admin') S.chefes = await rpc('listar_chefes', { p_token: S.token });
+    S.dados = d; S.faixa = de + '|' + ate; S.me = d.me; S.versao = d.versao;
     render();
   } catch (e) { if (!silencioso) toast(e.message, true); }
 }
@@ -214,25 +305,24 @@ function ligarTempoReal() {
       if (p.new && p.new.versao !== S.versao) { clearTimeout(recarregando); recarregando = setTimeout(() => recarregar(true), 300); }
     })
     .subscribe(st => { S.live = st === 'SUBSCRIBED'; const el = $('#live'); if (el) el.outerHTML = liveHtml(); });
-  setInterval(() => { if (document.visibilityState === 'visible') recarregar(true); }, 60000);
+  setInterval(() => { if (document.visibilityState === 'visible' && !document.querySelector('.ov')) recarregar(true); }, 60000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') recarregar(true); });
 }
 const liveHtml = () => `<span id="live" class="live ${S.live ? '' : 'off'}"><i></i>${S.live ? 'Ao vivo' : 'Conectando'}</span>`;
 
 // ===== rotas =====
 function rota() { return (location.hash.replace(/^#\/?/, '') || 'hoje').split('/'); }
-window.addEventListener('hashchange', () => { const [de, ate] = faixaRota(); if (S.faixa !== de + '|' + ate || ['residente', 'historico', 'ajustes', 'espelho'].includes(rota()[0])) recarregar(); else render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { S._manterScroll = false; const [de, ate] = faixaRota(); if (S.faixa !== de + '|' + ate || ['residente', 'historico', 'ajustes', 'espelho', 'banco'].includes(rota()[0])) recarregar(); else render(); window.scrollTo(0, 0); });
 
 const ICON = {
   hoje: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   escala: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   banco: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
   historico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 8v4l3 2"/></svg>',
-  ajustes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',
-  mais: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>'
+  ajustes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>'
 };
 function navBar(at) {
-  const it = [['hoje', 'Hoje'], ['escala', 'Escala'], ['banco', 'Banco'], ['historico', 'Histórico'], ['ajustes', 'Ajustes']];
+  const it = [['hoje', 'Dia'], ['escala', 'Escala'], ['banco', 'Banco'], ['historico', 'Histórico'], ['ajustes', 'Ajustes']];
   return '<nav class="bar"><div>' + it.map(([k, n]) => `<a href="#${k}" class="${at === k ? 'on' : ''}">${ICON[k]}${n}</a>`).join('') + '</div></nav>';
 }
 
@@ -245,11 +335,12 @@ async function render() {
   }
   if (!S.dados) { app.innerHTML = '<div class="empty" style="padding-top:120px"><span class="spin"></span></div>'; return recarregar(); }
   const [tela] = rota();
-  const fn = { hoje: telaHoje, escala: telaEscala, banco: telaBanco, residente: telaResidente, historico: telaHistorico, ajustes: telaAjustes, espelho: telaEspelho }[tela] || telaHoje;
-  const ativo = document.activeElement; const foco = ativo && ativo.dataset && ativo.dataset.k;
-  if (foco && ativo.tagName === 'INPUT' && ativo.type === 'time') return; // não interromper digitação
+  const fn = { hoje: telaDia, escala: telaEscala, banco: telaBanco, residente: telaResidente, historico: telaHistorico, ajustes: telaAjustes, espelho: telaEspelho }[tela] || telaDia;
+  const y = window.scrollY; const sx = $('.scroll-mapa') ? $('.scroll-mapa').scrollLeft : 0;
   app.innerHTML = fn() + navBar(tela === 'residente' || tela === 'espelho' ? 'banco' : tela);
   ligarEventos(app, tela);
+  if (S._manterScroll) { window.scrollTo(0, y); if ($('.scroll-mapa')) $('.scroll-mapa').scrollLeft = sx; }
+  S._manterScroll = true;
 }
 
 function telaLogin(app) {
@@ -275,106 +366,192 @@ function telaLogin(app) {
   $('#lb').onclick = go; $('#lp').onkeydown = e => { if (e.key === 'Enter' && !cfg) go(); };
 }
 
-// ----- HOJE -----
-function cardPlantao(e) {
-  const r = resById(e.residente_id) || { nome: '?', ano: '' };
-  let st, cls;
+// ----- status de um registro -----
+function statusReg(e) {
+  if (!e.com_horario) return ['', ''];
   if (e.minutos != null) {
     const dif = e.minutos - e.prev_min;
-    if (dif < -10) { st = 'Saiu cedo · ' + fmtMin(dif); cls = 'p-or'; }
-    else if (dif > 10) { st = fmtMin(e.minutos, false) + ' · ' + fmtMin(dif); cls = 'p-ok'; }
-    else { st = fmtMin(e.minutos, false) + ' · cumpriu'; cls = 'p-ok'; }
-  } else if (e.pendente) { st = 'Pendente'; cls = 'p-or'; }
-  else if (e.chegada) { st = 'Em plantão'; cls = 'p-gr'; }
-  else { st = 'Aguardando'; cls = 'p-gy'; }
+    if (dif < -10) return ['Saiu cedo · ' + fmtMin(dif), 'p-or'];
+    if (dif > 10) return [fmtMin(e.minutos, false) + ' · ' + fmtMin(dif), 'p-ok'];
+    return [fmtMin(e.minutos, false) + ' · cumpriu', 'p-ok'];
+  }
+  if (e.pendente) return ['Pendente', 'p-or'];
+  if (e.chegada) return ['No hospital', 'p-gr'];
+  return ['Aguardando', 'p-gy'];
+}
+function botoesHora(e) {
+  return `<button class="tb ${e.chegada ? 'ok' : 'vz'}" data-hora="${e.id}" data-c="chegada"><small>Chegada</small><b>${e.chegada || '--:--'}</b></button>
+    <button class="tb ${e.saida ? 'ok' : 'vz'}" data-hora="${e.id}" data-c="saida"><small>Saída</small><b>${e.saida || '--:--'}</b></button>`;
+}
+
+// ----- DIA -----
+function cardReg(e, mostrarData) {
+  const r = resById(e.residente_id) || { nome: '?', ano: '' };
+  const [st, cls] = statusReg(e);
   const quem = [e.chegada_por ? 'chegada: ' + e.chegada_por : '', e.saida_por ? 'saída: ' + e.saida_por : ''].filter(Boolean).join(' · ');
   return `<div class="pl">
+    ${mostrarData ? `<div class="sub" style="font-size:12px">${DIAS[s2d(e.data).getDay()]} ${ddmm(e.data)} · ${FUNC[e.tipo].n}</div>` : ''}
     <div class="row">
-      <a class="nm" href="#residente/${e.residente_id}/${mesIni(e.data)}"><span>${esc(r.nome)}</span><span class="tag">${esc(r.ano)}</span></a>
-      <label class="tm">Chegada<input type="time" data-k="${e.id}" data-c="chegada" value="${e.chegada || ''}" class="${e.chegada ? 'filled' : ''}"></label>
-      <label class="tm">Saída<input type="time" data-k="${e.id}" data-c="saida" value="${e.saida || ''}" class="${e.saida ? 'filled' : ''}"></label>
-      <button class="icon" aria-label="Mais opções" data-menu="${e.id}">${ICON.mais}</button>
+      <button class="nm" style="border:0;background:transparent;padding:0;cursor:pointer;text-align:left" data-resdia="${e.residente_id}" data-dia="${e.data}"><span>${esc(r.nome)}</span><span class="tag">${esc(r.ano)}</span></button>
+      ${botoesHora(e)}
     </div>
     <div class="meta"><span class="pill ${cls}">${st}</span><span style="text-align:right">${esc(quem)}${e.obs ? ' · ' + esc(e.obs) : ''}</span></div>
   </div>`;
 }
-function telaHoje() {
-  const dia = rota()[1] || hojeS();
-  const hoje = hojeS();
+function telaDia() {
+  const dia = rota()[1] || hojeS(), hoje = hojeS();
   const doDia = S.dados.escala.filter(e => e.data === dia);
+  const comH = doDia.filter(e => e.com_horario);
   const pendAnt = S.dados.escala.filter(e => e.data < dia && e.pendente);
-  const reg = doDia.filter(e => e.minutos != null).length;
-  const pend = doDia.filter(e => e.pendente || (e.data <= hoje && e.minutos == null)).length;
+  const lanc = comH.filter(e => e.minutos != null).length;
+  const pend = comH.filter(e => e.minutos == null && e.data <= hoje).length;
+  const sf = semFuncao(dia);
   const fer = feriadoEm(dia);
-  const ausentes = ativos().filter(r => ausenciaEm(r.id, dia));
-  const grupos = ['diurno', 'noturno', 'sabado24', 'domingo24', 'feriado24'].map(t => {
-    const l = doDia.filter(e => e.tipo === t); if (!l.length) return '';
-    return `<div class="between" style="padding:4px 4px 0"><h2 style="margin:0">${TIPOS[t]}</h2><span class="sub" style="font-size:12px">${l.length} residente${l.length > 1 ? 's' : ''}</span></div>` + l.map(cardPlantao).join('');
-  }).join('');
+  const aus = ativos().filter(r => ausenciaEm(r.id, dia) && !doDiaRes(r.id, dia).length);
   const d = s2d(dia);
+  const gruposCom = ORDEM_COM.map(t => {
+    const l = comH.filter(e => e.tipo === t); if (!l.length) return '';
+    return `<div class="between" style="padding:6px 4px 0"><h2 style="margin:0">${FUNC[t].n} <span class="sub" style="font-weight:400;font-size:13px">· ${HORARIO[t]}</span></h2><span class="sub" style="font-size:12px">${l.length}</span></div>` + l.map(e => cardReg(e)).join('');
+  }).join('');
+  const gruposSem = ORDEM_SEM.map(t => {
+    const l = doDia.filter(e => e.tipo === t).map(e => resById(e.residente_id)).filter(Boolean);
+    const extra = t === 'ferias' ? aus : [];
+    const todos = [...l, ...extra]; if (!todos.length) return '';
+    return `<div class="card" style="display:flex;flex-direction:column;gap:8px"><div class="between">${fnTag(t)}<span class="sub" style="font-size:12px">${todos.length} · sem horário</span></div>
+      <div class="nmchips">${todos.map(r => `<button class="nmchip" data-resdia="${r.id}" data-dia="${dia}">${esc(r.nome)} <span class="tag">${r.ano}</span></button>`).join('')}</div></div>`;
+  }).join('');
   return `<div class="top">
     <div class="between" style="align-items:flex-start">
       <div><h1>${dia === hoje ? 'Hoje' : esc(DIAS[d.getDay()])}</h1><div class="sub">${DIAS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}${fer ? ' · ' + esc(fer.descricao) : ''}</div></div>
       ${liveHtml()}
     </div>
     <div class="seg"><a href="#hoje/${addD(dia, -1)}">‹ ${ddmm(addD(dia, -1))}</a><a href="#hoje" class="${dia === hoje ? 'on' : ''}">Hoje</a><a href="#hoje/${addD(dia, 1)}">${ddmm(addD(dia, 1))} ›</a></div>
-    <div class="stats"><div class="stat"><b>${doDia.length}</b><span>escalados</span></div><div class="stat"><b>${reg}</b><span>registrados</span></div><div class="stat ${pend ? 'or' : ''}"><b>${pend}</b><span>sem registro</span></div></div>
+    <div class="stats"><div class="stat"><b>${comH.length}</b><span>com horário</span></div><div class="stat"><b>${lanc}</b><span>lançados</span></div><div class="stat ${pend ? 'or' : ''}"><b>${pend}</b><span>sem horário lançado</span></div></div>
   </div>
   <div class="main">
-    ${grupos || '<div class="empty">Nenhum residente escalado neste dia.<br>Importe a escala do mês na aba Escala ou adicione abaixo.</div>'}
-    <button class="btn dash" id="addPl">+ Adicionar residente / troca de plantão</button>
-    ${ausentes.length ? `<h3>De férias ou abono</h3><div class="list">${ausentes.map(r => `<div class="li"><span>${esc(r.nome)} <span class="tag">${r.ano}</span></span><span class="pill p-pu">${ausenciaEm(r.id, dia).tipo === 'ferias' ? 'férias' : 'abono'}</span></div>`).join('')}</div>` : ''}
-    ${pendAnt.length ? `<h3>Pendentes dos dias anteriores (${pendAnt.length})</h3>` + pendAnt.map(e => `<div class="sub" style="padding:0 4px;font-size:12px">${DIAS[s2d(e.data).getDay()]} ${ddmm(e.data)} · ${TIPO_CURTO[e.tipo]}</div>` + cardPlantao(e)).join('') : ''}
+    ${sf.length ? `<div class="card" style="border-color:#F2C9A8;background:#FFFAF5;display:flex;flex-direction:column;gap:8px">
+      <div class="between"><b style="font-size:14px">Sem função definida (${sf.length})</b><span class="sub" style="font-size:12px">toque no nome</span></div>
+      <div class="nmchips">${sf.map(r => `<button class="nmchip" data-resdia="${r.id}" data-dia="${dia}">${esc(r.nome)} <span class="tag">${r.ano}</span></button>`).join('')}</div>
+      <button class="btn sec sm" id="copiar">Copiar funções de ${DIAS[s2d(addD(dia, -7)).getDay()].toLowerCase()} ${ddmm(addD(dia, -7))}</button></div>` : ''}
+    ${gruposCom || (!sf.length ? '<div class="empty">Ninguém escalado neste dia.</div>' : '')}
+    ${gruposSem}
+    <button class="btn dash" id="addPl">+ Adicionar residente neste dia</button>
+    ${pendAnt.length ? `<h3>Pendentes dos dias anteriores (${pendAnt.length})</h3>` + pendAnt.map(e => cardReg(e, true)).join('') : ''}
   </div>`;
 }
 
-function editarPlantao(e, diaPadrao) {
-  const novo = !e;
-  e = e || { data: diaPadrao, tipo: s2d(diaPadrao).getDay() === 6 ? 'sabado24' : s2d(diaPadrao).getDay() === 0 ? 'domingo24' : 'diurno' };
-  modal(`<h2>${novo ? 'Adicionar ao plantão' : 'Editar plantão'}</h2>
-    ${!novo ? '<div class="sub">Para troca de plantão, escolha o novo residente.</div>' : ''}
-    <label class="f">Residente<select id="mr"><option value="">Escolha…</option>${optResidentes(e.residente_id)}</select></label>
-    <div class="row"><label class="f" style="flex:1">Dia<input id="md" type="date" value="${e.data}"></label>
-    <label class="f" style="flex:1">Plantão<select id="mt">${Object.keys(TIPO_CURTO).map(t => `<option value="${t}" ${t === e.tipo ? 'selected' : ''}>${TIPO_CURTO[t]}</option>`).join('')}</select></label></div>
-    <label class="f">Observação (opcional)<input id="mo" value="${esc(e.obs || '')}" maxlength="200"></label>
-    ${ativos().length ? '' : '<div class="sub">Cadastre residentes em Ajustes ou importe a escala.</div>'}
-    <div class="row"><button class="btn sec" style="flex:1" data-fechar>Cancelar</button><button class="btn" style="flex:1" id="ms">Salvar</button></div>
-    ${!novo ? `<div class="row" style="flex-wrap:wrap"><button class="btn dan sm" id="mx">Excluir plantão</button>${e.chegada ? '<button class="btn sec sm" id="ac">Apagar chegada</button>' : ''}${e.saida ? '<button class="btn sec sm" id="as">Apagar saída</button>' : ''}</div>` : ''}`,
+// ----- modais de horário e de função -----
+function modalHora(e, campo) {
+  const r = resById(e.residente_id) || {};
+  const padrao = e[campo] || (campo === 'chegada' ? horaDe(e.inicio_prev) : horaDe(e.fim_prev));
+  modal(`<h2>${campo === 'chegada' ? 'Horário de chegada' : 'Horário de saída'}</h2>
+    <div class="sub">${esc(r.nome)} (${r.ano}) · ${FUNC[e.tipo].n} · ${DIAS[s2d(e.data).getDay()]} ${ddmm(e.data)}</div>
+    <input id="hh" type="time" value="${padrao}" style="height:56px;font-size:24px;text-align:center;border:1px solid #CBD1D8;border-radius:12px;width:100%">
+    ${!e[campo] ? `<div class="sub" style="font-size:12px">Sugestão pelo horário previsto (${HORARIO[e.tipo]}). Ajuste se for diferente.</div>` : ''}
+    <div class="row"><button class="btn sec" style="flex:1" data-fechar>Cancelar</button><button class="btn" style="flex:1" id="hc">Confirmar</button></div>
+    ${e[campo] ? '<button class="btn dan sm" id="hx">Apagar este horário</button>' : ''}`,
     (el, close) => {
-      $('#ms', el).onclick = () => acao(() => rpc('salvar_plantao', { p_token: S.token, p_id: novo ? null : e.id, p_data: $('#md', el).value, p_tipo: $('#mt', el).value, p_residente: $('#mr', el).value || null, p_obs: $('#mo', el).value }), 'Salvo').then(close, () => {});
-      if (!novo) {
-        $('#mx', el).onclick = async () => { close(); const m = await confirmar('Excluir plantão?', resNome(e.residente_id) + ' · ' + TIPO_CURTO[e.tipo] + ' de ' + ddmm(e.data) + '. Fica registrado no histórico.', 'Excluir', true); if (m !== null) acao(() => rpc('excluir_plantao', { p_token: S.token, p_id: e.id, p_motivo: m.trim() }), 'Plantão excluído').catch(() => {}); };
-        const ap = c => async () => { close(); const ok = await confirmar('Apagar ' + (c === 'chegada' ? 'a chegada' : 'a saída') + '?', resNome(e.residente_id) + ' · ' + ddmm(e.data), 'Apagar'); if (ok !== null) acao(() => rpc('salvar_horario', { p_token: S.token, p_id: e.id, p_campo: c, p_hora: null }), 'Horário apagado').catch(() => {}); };
-        if ($('#ac', el)) $('#ac', el).onclick = ap('chegada');
-        if ($('#as', el)) $('#as', el).onclick = ap('saida');
-      }
+      $('#hc', el).onclick = () => { const v = $('#hh', el).value; if (!v) return toast('Escolha o horário.', true); acao(() => rpc('salvar_horario', { p_token: S.token, p_id: e.id, p_campo: campo, p_hora: v }), (campo === 'chegada' ? 'Chegada' : 'Saída') + ' confirmada').then(close, () => {}); };
+      if ($('#hx', el)) $('#hx', el).onclick = async () => { close(); if (await confirmar('Apagar ' + (campo === 'chegada' ? 'a chegada' : 'a saída') + '?', r.nome + ' · ' + ddmm(e.data), 'Apagar') !== null) acao(() => rpc('salvar_horario', { p_token: S.token, p_id: e.id, p_campo: campo, p_hora: null }), 'Horário apagado').catch(() => {}); };
+    });
+}
+function gradeFuncoes(dia, atual) {
+  return '<div class="grid2">' + funcoesDoDia(dia).map(t => `<button class="fbtn ${t === atual ? 'on' : ''}" data-fsel="${t}"><i style="background:${FUNC[t].bg};color:${FUNC[t].fg}">${FUNC[t].c}</i>${FUNC[t].n}</button>`).join('') + '</div>';
+}
+function modalResDia(rid, dia) {
+  const r = resById(rid); if (!r) return;
+  const regs = doDiaRes(rid, dia); const a = ausenciaEm(rid, dia);
+  const blocos = regs.map(e => {
+    const [st, cls] = statusReg(e);
+    return `<div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <div class="between">${fnTag(e.tipo)}<div class="row"><button class="btn sec sm" data-trocar="${e.id}">Mudar função</button><button class="btn dan sm" data-remover="${e.id}" aria-label="Remover">Remover</button></div></div>
+      ${e.com_horario ? `<div class="row">${botoesHora(e)}<span class="pill ${cls}" style="margin-left:auto">${st}</span></div>` : '<div class="sub" style="font-size:12px">Sem horário de entrada e saída.</div>'}
+    </div>`;
+  }).join('');
+  modal(`<div class="between"><h2>${esc(r.nome)} <span class="tag">${r.ano}</span></h2><button class="icon" data-fechar aria-label="Fechar">×</button></div>
+    <div class="sub">${DIAS[s2d(dia).getDay()]}, ${ddmmyy(dia)}${a ? ' · <b style="color:var(--pu)">' + (a.tipo === 'ferias' ? 'férias' : 'abono') + ' (período)</b>' : ''}</div>
+    ${blocos}
+    ${regs.length ? '<button class="btn dash" id="outra">+ Adicionar outra função neste dia</button><div id="gradeOutra"></div>' : '<b style="font-size:14px">Escolha a função do dia</b>' + gradeFuncoes(dia)}
+    <a class="btn sec" style="display:flex;align-items:center;justify-content:center" href="#residente/${rid}/${mesIni(dia)}" data-fechar>Ver banco de horas de ${esc(r.nome.split(' ')[0])}</a>`,
+    (el, close) => {
+      const criar = t => acao(() => rpc('salvar_plantao', { p_token: S.token, p_id: null, p_data: dia, p_tipo: t, p_residente: rid, p_obs: null }), FUNC[t].n + ' definido').then(() => { close(); modalResDia(rid, dia); }, () => {});
+      el.querySelectorAll('[data-fsel]').forEach(b => b.onclick = () => criar(b.dataset.fsel));
+      if ($('#outra', el)) $('#outra', el).onclick = () => { $('#gradeOutra', el).innerHTML = gradeFuncoes(dia); el.querySelectorAll('#gradeOutra [data-fsel]').forEach(b => b.onclick = () => criar(b.dataset.fsel)); $('#outra', el).remove(); };
+      el.querySelectorAll('[data-hora]').forEach(b => b.onclick = () => { const e = S.dados.escala.find(x => x.id === b.dataset.hora); close(); modalHora(e, b.dataset.c); });
+      el.querySelectorAll('[data-trocar]').forEach(b => b.onclick = () => {
+        const e = S.dados.escala.find(x => x.id === b.dataset.trocar);
+        b.closest('.card').insertAdjacentHTML('beforeend', gradeFuncoes(dia, e.tipo));
+        b.closest('.card').querySelectorAll('[data-fsel]').forEach(f => f.onclick = () => acao(() => rpc('salvar_plantao', { p_token: S.token, p_id: e.id, p_data: dia, p_tipo: f.dataset.fsel, p_residente: rid, p_obs: e.obs }), 'Função alterada').then(() => { close(); modalResDia(rid, dia); }, () => {}));
+        b.remove();
+      });
+      el.querySelectorAll('[data-remover]').forEach(b => b.onclick = async () => {
+        const e = S.dados.escala.find(x => x.id === b.dataset.remover); close();
+        const m = await confirmar('Remover ' + FUNC[e.tipo].n + '?', r.nome + ' · ' + ddmm(dia) + (e.chegada || e.saida ? ' (os horários lançados também saem)' : '') + '. Fica registrado no histórico.', 'Remover', true);
+        if (m !== null) acao(() => rpc('excluir_plantao', { p_token: S.token, p_id: e.id, p_motivo: m }), 'Removido').catch(() => {});
+      });
+    });
+}
+function modalAdicionar(dia) {
+  modal(`<h2>Adicionar residente</h2><div class="sub">${DIAS[s2d(dia).getDay()]}, ${ddmmyy(dia)}</div>
+    <label class="f">Residente<select id="mr"><option value="">Escolha…</option>${optResidentes()}</select></label>
+    <b style="font-size:14px">Função</b>${gradeFuncoes(dia)}
+    <button class="btn sec" data-fechar>Cancelar</button>`,
+    (el, close) => {
+      ligarSelectResidente($('#mr', el));
+      el.querySelectorAll('[data-fsel]').forEach(b => b.onclick = () => {
+        const rid = $('#mr', el).value; if (!rid || rid === '__novo') return toast('Escolha o residente primeiro.', true);
+        acao(() => rpc('salvar_plantao', { p_token: S.token, p_id: null, p_data: dia, p_tipo: b.dataset.fsel, p_residente: rid, p_obs: null }), 'Adicionado').then(close, () => {});
+      });
     });
 }
 
 // ----- ESCALA -----
+function codigoCelula(rid, s) {
+  const l = doDiaRes(rid, s);
+  if (l.length) { const t = l.find(e => FUNC[e.tipo].h)?.tipo || l[0].tipo; return [l.map(e => FUNC[e.tipo].c).join('+'), FUNC[t].bg, FUNC[t].fg, l.some(e => e.pendente)]; }
+  const a = ausenciaEm(rid, s); if (a) return [a.tipo === 'ferias' ? 'Fé' : 'Ab', FUNC.ferias.bg, FUNC.ferias.fg, false];
+  return ['', '', '', false];
+}
 function telaEscala() {
   const m = rota()[1] || mesIni(hojeS());
   const ini = mesIni(m), fim = mesFim(m), hoje = hojeS();
-  const esc_ = S.dados.escala;
-  const off = (s2d(ini).getDay() + 6) % 7;
-  let cells = '';
-  for (let i = 0; i < off; i++) cells += '<div class="d x"></div>';
-  for (let s = ini; s <= fim; s = addD(s, 1)) {
-    const n = esc_.filter(e => e.data === s).length, f = feriadoEm(s), pd = esc_.filter(e => e.data === s && e.pendente).length;
-    const st = s === hoje ? 'border:1.5px solid var(--ac);background:var(--acbg)' : f ? 'background:var(--pubg)' : pd ? 'background:var(--orbg)' : '';
-    cells += `<a class="d" href="#hoje/${s}" style="${st}">${Number(s.slice(8))}<small>${f ? 'feriado' : n ? n + ' plant.' : '—'}</small></a>`;
+  const dias = []; for (let s = ini; s <= fim; s = addD(s, 1)) dias.push(s);
+  let corpo = '';
+  if (S.escalaVista === 'cal') {
+    const off = (s2d(ini).getDay() + 6) % 7; let cells = '';
+    for (let i = 0; i < off; i++) cells += '<div class="d x"></div>';
+    dias.forEach(s => {
+      const n = S.dados.escala.filter(e => e.data === s && e.com_horario).length, f = feriadoEm(s), pd = S.dados.escala.filter(e => e.data === s && e.pendente).length, sf = semFuncao(s).length;
+      const st = s === hoje ? 'border:1.5px solid var(--ac);background:var(--acbg)' : f ? 'background:var(--pubg)' : pd ? 'background:var(--orbg)' : '';
+      cells += `<a class="d" href="#hoje/${s}" style="${st}">${Number(s.slice(8))}<small>${f ? 'feriado' : n ? n + ' c/ hora' : '—'}</small>${sf ? `<small style="color:#A63F0C">${sf} s/ função</small>` : ''}</a>`;
+    });
+    corpo = `<div class="card" style="display:flex;flex-direction:column;gap:8px">
+      <div class="cal">${['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map(x => `<div class="h">${x}</div>`).join('')}${cells}</div>
+      <span class="sub" style="font-size:12px">Toque num dia para ver todos os residentes, definir a função de cada um e lançar os horários. Laranja = tem pendência.</span></div>`;
+  } else {
+    const grupos = {}; ativos().filter(r => S.filtroAno === 'Todos' || r.ano === S.filtroAno).forEach(r => (grupos[r.ano] = grupos[r.ano] || []).push(r));
+    const head = '<tr><th class="nmcol">Residente</th>' + dias.map(s => `<th class="${diaUtil(s) ? '' : 'we'}" style="${s === hoje ? 'color:var(--ac)' : ''}"><a href="#hoje/${s}" style="color:inherit">${'DSTQQSS'[s2d(s).getDay()]}<br>${Number(s.slice(8))}</a></th>`).join('') + '</tr>';
+    const body = Object.keys(grupos).sort().map(a => `<tr class="grp"><td colspan="${dias.length + 1}">${a}</td></tr>` + grupos[a].sort((x, y) => x.nome.localeCompare(y.nome)).map(r => '<tr><td class="nmcol">' + esc(r.nome) + '</td>' + dias.map(s => {
+      const [c, bg, fg, pd] = codigoCelula(r.id, s);
+      const sfx = !c && diaUtil(s) && r.inicio_controle <= s;
+      return `<td class="c ${diaUtil(s) ? '' : 'we'}" data-resdia="${r.id}" data-dia="${s}" style="${c ? `background:${bg};color:${fg};` : ''}${pd ? 'box-shadow:inset 0 0 0 2px #E8833A;' : ''}">${c ? esc(c) : sfx ? '<span style="color:#E8833A">·</span>' : ''}</td>`;
+    }).join('') + '</tr>').join('')).join('');
+    corpo = `<div class="chips">${['Todos', 'R1', 'R2', 'R3'].map(a => `<button class="chip ${S.filtroAno === a ? 'on' : ''}" data-ano="${a}">${a}</button>`).join('')}</div>
+      <div class="card" style="padding:0;overflow:hidden"><div class="scroll scroll-mapa" style="overflow:auto;max-height:70vh"><table class="mapa"><thead>${head}</thead><tbody>${body || `<tr><td class="nmcol">Nenhum residente</td></tr>`}</tbody></table></div></div>
+      <div class="legend">${['plantao24', 'diurno', 'noturno', 'ambulatorio', 'folga', 'estagio', 'ferias'].map(t => `<span><i style="background:${FUNC[t].bg};width:auto;padding:0 3px;color:${FUNC[t].fg};font-style:normal;font-size:10px;font-weight:700;height:auto">${FUNC[t].c}</i>${FUNC[t].n}</span>`).join('')}<span><i style="box-shadow:inset 0 0 0 2px #E8833A"></i>pendente</span><span><b style="color:#E8833A">·</b> sem função</span></div>
+      <span class="sub" style="font-size:12px">Arraste para o lado para ver o mês inteiro. Toque numa célula para definir a função ou lançar horários; toque no dia (topo) para abrir o dia.</span>`;
   }
-  // panorama do mês
+  // panorama
   const metaSem = S.dados.meta_semanal_horas * 60;
   const lin = ativos().filter(r => S.filtroAno === 'Todos' || r.ano === S.filtroAno).map(r => {
-    let dias = 0;
-    for (let s = ini; s <= fim; s = addD(s, 1)) if (s >= r.inicio_controle && !ausenciaEm(r.id, s)) dias++;
-    const meta = metaSem * dias / 7;
-    const meus = esc_.filter(e => e.residente_id === r.id);
-    const prev = meus.reduce((a, e) => a + e.prev_min, 0);
+    let diasMeta = 0;
+    dias.forEach(s => { if (s >= r.inicio_controle && !ausenciaEm(r.id, s) && !doDiaRes(r.id, s).some(e => e.tipo === 'estagio' || e.tipo === 'ferias')) diasMeta++; });
+    const meta = metaSem * diasMeta / 7;
+    const meus = S.dados.escala.filter(e => e.residente_id === r.id);
+    const prev = meus.reduce((a, e) => a + (e.com_horario ? e.prev_min : 0), 0);
     const real = meus.reduce((a, e) => a + (e.minutos || 0), 0);
-    const ferias = meus.length === 0 && dias === 0;
-    return { r, meta, prev, real, dif: prev - meta, n: meus.length, ferias };
+    const folgas = meus.filter(e => e.tipo === 'folga').length;
+    return { r, meta, prev, real, dif: prev - meta, folgas };
   }).sort((a, b) => a.dif - b.dif);
   const lista = lin.map(x => {
     const pct = x.meta ? Math.min(100, Math.round(x.prev / x.meta * 100)) : 0;
@@ -383,23 +560,21 @@ function telaEscala() {
     return `<a class="li" href="#residente/${x.r.id}/${ini}" style="flex-direction:column;align-items:stretch;gap:6px">
       <div class="between"><span style="font-weight:600">${esc(x.r.nome)} <span class="tag">${x.r.ano}</span></span>${pill}</div>
       <div class="bar6"><div style="width:${pct}%;background:${cor}"></div></div>
-      <span class="sub" style="font-size:12px">Pela escala: ${fmtMin(x.prev, false)} em ${x.n} plantões · meta do mês ${fmtMin(x.meta, false)} · realizado ${fmtMin(x.real, false)}</span></a>`;
+      <span class="sub" style="font-size:12px">Previsto pela escala ${fmtMin(x.prev, false)} · meta do mês ${fmtMin(x.meta, false)} · realizado ${fmtMin(x.real, false)} · ${x.folgas} folga${x.folgas === 1 ? '' : 's'}</span></a>`;
   }).join('');
   return `<div class="top">
     <div class="between"><h1>Escala</h1>
-      <div class="row" style="font-weight:600;font-size:14px"><a class="icon" aria-label="Mês anterior" href="#escala/${addMes(ini, -1)}">‹</a><span style="min-width:120px;text-align:center">${nomeMes(ini)}</span><a class="icon" aria-label="Próximo mês" href="#escala/${addMes(ini, 1)}">›</a></div></div>
-    <div class="card" style="border:1.5px dashed #9AA4AF;background:#FAFBFC;display:flex;flex-direction:column;gap:10px">
-      <div><div style="font-weight:600;font-size:14px">Importar escala do Excel</div><div class="sub" style="font-size:12px">Uma linha por plantão: Data, Plantão, Residente, Ano. Plantões repetidos são ignorados.</div></div>
-      <div class="row"><label class="btn" style="flex:1;display:flex;align-items:center;justify-content:center">Enviar planilha<input type="file" id="xl" accept=".xlsx,.xls,.csv" hidden></label><a class="btn sec" style="flex:1;display:flex;align-items:center;justify-content:center" href="modelo-escala.xlsx" download>Baixar modelo</a></div>
-    </div>
+      <div class="row" style="font-weight:600;font-size:14px"><a class="icon" aria-label="Mês anterior" href="#escala/${addMes(ini, -1)}">‹</a><span style="min-width:116px;text-align:center">${nomeMes(ini)}</span><a class="icon" aria-label="Próximo mês" href="#escala/${addMes(ini, 1)}">›</a></div></div>
+    <div class="tabs"><button class="${S.escalaVista === 'cal' ? 'on' : ''}" data-vista="cal">Calendário</button><button class="${S.escalaVista === 'mapa' ? 'on' : ''}" data-vista="mapa">Mapa com nomes</button></div>
   </div>
   <div class="main">
-    <div class="card" style="display:flex;flex-direction:column;gap:8px">
-      <div class="cal">${['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map(x => `<div class="h">${x}</div>`).join('')}${cells}</div>
-      <span class="sub" style="font-size:12px">Toque num dia para lançar horários, adicionar ou trocar residentes. Laranja = tem plantão pendente.</span>
+    ${corpo}
+    <div class="card" style="border:1.5px dashed #9AA4AF;background:#FAFBFC;display:flex;flex-direction:column;gap:10px">
+      <div><div style="font-weight:600;font-size:14px">Importar escala do Excel (opcional)</div><div class="sub" style="font-size:12px">Uma linha por residente e dia: Data, Função, Residente, Ano.</div></div>
+      <div class="row"><label class="btn" style="flex:1;display:flex;align-items:center;justify-content:center">Enviar planilha<input type="file" id="xl" accept=".xlsx,.xls,.csv" hidden></label><button class="btn sec" style="flex:1" id="modelo">Baixar modelo</button></div>
     </div>
     <div class="between" style="padding:4px 4px 0"><h2 style="margin:0">Panorama do mês</h2><span class="sub" style="font-size:12px">meta ${S.dados.meta_semanal_horas}h/semana</span></div>
-    <div class="chips">${['Todos', 'R1', 'R2', 'R3'].map(a => `<button class="chip ${S.filtroAno === a ? 'on' : ''}" data-ano="${a}">${a}</button>`).join('')}</div>
+    ${S.escalaVista === 'cal' ? `<div class="chips">${['Todos', 'R1', 'R2', 'R3'].map(a => `<button class="chip ${S.filtroAno === a ? 'on' : ''}" data-ano="${a}">${a}</button>`).join('')}</div>` : ''}
     <div class="list">${lista || '<div class="empty">Nenhum residente cadastrado.</div>'}</div>
   </div>`;
 }
@@ -407,7 +582,10 @@ function telaEscala() {
 function normTipo(t) {
   t = String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   if (t.includes('diur')) return 'diurno'; if (t.includes('notur')) return 'noturno';
-  if (t.includes('sab')) return 'sabado24'; if (t.includes('dom')) return 'domingo24'; if (t.includes('feri')) return 'feriado24';
+  if (t.includes('sab')) return 'sabado24'; if (t.includes('dom')) return 'domingo24';
+  if (t.includes('feriado')) return 'feriado24'; if (t.includes('ferias')) return 'ferias';
+  if (t.includes('ambul')) return 'ambulatorio'; if (t.includes('folga')) return 'folga'; if (t.includes('estag')) return 'estagio';
+  if (t.includes('24') || t.includes('plant')) return 'plantao24';
   return null;
 }
 function normData(v) {
@@ -424,17 +602,17 @@ async function importarExcel(file) {
     const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
     const ws = wb.Sheets[wb.SheetNames.includes('Escala') ? 'Escala' : wb.SheetNames[0]];
     const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
-    const hi = rows.findIndex(r => r.some(c => semAc(c) === 'data') && r.some(c => semAc(c).startsWith('plant')));
-    if (hi < 0) return toast('Não encontrei as colunas Data e Plantão. Use o modelo.', true);
+    const hi = rows.findIndex(r => r.some(c => semAc(c) === 'data') && r.some(c => semAc(c).startsWith('plant') || semAc(c).startsWith('func')));
+    if (hi < 0) return toast('Não encontrei as colunas Data e Função. Use o modelo.', true);
     const h = rows[hi].map(semAc);
-    const ci = { data: h.findIndex(c => c === 'data'), tipo: h.findIndex(c => c.startsWith('plant')), nome: h.findIndex(c => c.startsWith('resid')), ano: h.findIndex(c => c.startsWith('ano')) };
+    const ci = { data: h.findIndex(c => c === 'data'), tipo: h.findIndex(c => c.startsWith('plant') || c.startsWith('func')), nome: h.findIndex(c => c.startsWith('resid')), ano: h.findIndex(c => c.startsWith('ano')) };
     if (ci.nome < 0) return toast('Não encontrei a coluna Residente.', true);
     const ok = [], erros = [];
     rows.slice(hi + 1).forEach((r, i) => {
       if (r.every(c => String(c).trim() === '')) return;
       const data = normData(r[ci.data]), tipo = normTipo(r[ci.tipo]), nome = String(r[ci.nome] || '').trim(), ano = ci.ano >= 0 ? String(r[ci.ano] || '').trim().toUpperCase() : '';
       if (semAc(nome).startsWith('exemplo')) return erros.push(`Linha ${hi + i + 2}: linha de exemplo do modelo`);
-      if (!data || !tipo || !nome) erros.push(`Linha ${hi + i + 2}: ${!data ? 'data inválida' : !tipo ? 'plantão não reconhecido' : 'sem nome'}`);
+      if (!data || !tipo || !nome) erros.push(`Linha ${hi + i + 2}: ${!data ? 'data inválida' : !tipo ? 'função não reconhecida' : 'sem nome'}`);
       else ok.push({ data, tipo, nome, ano });
     });
     const conhecidos = new Set((S.dados.residentes || []).map(r => semAc(r.nome)));
@@ -443,9 +621,9 @@ async function importarExcel(file) {
     const meses = [...new Set(ok.map(l => nomeMes(l.data)))];
     modal(`<h2>Importar escala</h2>
       <div class="card" style="display:flex;flex-direction:column;gap:6px;font-size:14px">
-        <div><b>${ok.length}</b> plantões encontrados ${meses.length ? '(' + esc(meses.join(', ')) + ')' : ''}</div>
+        <div><b>${ok.length}</b> linhas encontradas ${meses.length ? '(' + esc(meses.join(', ')) + ')' : ''}</div>
         ${novos.length ? `<div><b>${novos.length}</b> residentes novos serão cadastrados: ${esc(novos.map(n => n.nome + (n.ano ? ' (' + n.ano + ')' : '')).join(', '))}</div>` : ''}
-        ${erros.length ? `<div style="color:#A63F0C"><b>${erros.length}</b> linhas com problema serão ignoradas:<br>${esc(erros.slice(0, 8).join(' · '))}${erros.length > 8 ? '…' : ''}</div>` : ''}
+        ${erros.length ? `<div style="color:#A63F0C"><b>${erros.length}</b> linhas ignoradas:<br>${esc(erros.slice(0, 8).join(' · '))}${erros.length > 8 ? '…' : ''}</div>` : ''}
         ${semAno.length ? `<div style="color:#A63F0C">Preencha a coluna Ano para: ${esc(semAno.map(n => n.nome).join(', '))}</div>` : ''}
       </div>
       <div class="row"><button class="btn sec" style="flex:1" data-fechar>Cancelar</button><button class="btn" style="flex:1" id="imp" ${!ok.length || semAno.length ? 'disabled' : ''}>Importar</button></div>`,
@@ -455,8 +633,7 @@ async function importarExcel(file) {
           try {
             let t = { adicionados: 0, repetidos: 0, novos_residentes: 0 };
             for (let i = 0; i < ok.length; i += 300) { const r = await rpc('importar_escala', { p_token: S.token, p_linhas: ok.slice(i, i + 300) }); for (const k in t) t[k] += r[k]; }
-            close(); toast(`${t.adicionados} plantões importados` + (t.repetidos ? `, ${t.repetidos} repetidos ignorados` : ''));
-            recarregar(true);
+            close(); toast(`${t.adicionados} registros importados` + (t.repetidos ? `, ${t.repetidos} repetidos ignorados` : '')); recarregar(true);
           } catch (e) { toast(e.message, true); $('#imp', el).disabled = false; $('#imp', el).textContent = 'Importar'; }
         };
       });
@@ -465,12 +642,15 @@ async function importarExcel(file) {
 
 // ----- BANCO -----
 function telaBanco() {
+  const tabs = `<div class="tabs"><button class="${S.bancoVista === 'saldo' ? 'on' : ''}" data-bvista="saldo">Saldo</button><button class="${S.bancoVista === 'rel' ? 'on' : ''}" data-bvista="rel">Relatório do mês</button></div>`;
+  if (S.bancoVista === 'rel') return telaRelatorio(tabs);
   const rs = ativos().map(r => ({ r, s: r.resumo.saldo_min, p: r.resumo.pendentes }));
   const deb = rs.filter(x => x.s < -30).length, cre = rs.filter(x => x.s > 30).length, ok = rs.length - deb - cre;
   let l = rs.filter(x => S.filtroAno === 'Todos' || x.r.ano === S.filtroAno);
   if (S.ordem === 'debito') l.sort((a, b) => a.s - b.s); else if (S.ordem === 'credito') l.sort((a, b) => b.s - a.s); else l.sort((a, b) => a.r.nome.localeCompare(b.r.nome));
   return `<div class="top">
-    <div><h1>Banco de horas</h1><div class="sub">Saldo acumulado das semanas fechadas (seg–dom), já descontadas as baixas · meta ${S.dados.meta_semanal_horas}h/semana</div></div>
+    <div><h1>Banco de horas</h1><div class="sub">Saldo das semanas fechadas (seg–dom), já descontadas as baixas · meta ${S.dados.meta_semanal_horas}h/semana</div></div>
+    ${tabs}
     <div class="stats"><div class="stat or"><b>${deb}</b><span>devendo</span></div><div class="stat"><b>${ok}</b><span>em dia</span></div><div class="stat ac"><b>${cre}</b><span>com crédito</span></div></div>
     <div class="chips">${['Todos', 'R1', 'R2', 'R3'].map(a => `<button class="chip ${S.filtroAno === a ? 'on' : ''}" data-ano="${a}">${a}</button>`).join('')}
       <select id="ord" class="chip" style="padding:7px 10px"><option value="debito" ${S.ordem === 'debito' ? 'selected' : ''}>Maior débito</option><option value="credito" ${S.ordem === 'credito' ? 'selected' : ''}>Maior crédito</option><option value="nome" ${S.ordem === 'nome' ? 'selected' : ''}>Nome</option></select></div>
@@ -483,17 +663,68 @@ function telaBanco() {
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end"><span class="${clsMin(x.s)}" style="font-size:18px;font-weight:700">${fmtMin(x.s)}</span><span class="sub" style="font-size:11px">${x.s < -30 ? 'devendo' : x.s > 30 ? 'crédito' : 'em dia'}</span></div>
     </a>`).join('') || '<div class="empty">Nenhum residente cadastrado.</div>'}
-    <div class="sub" style="font-size:12px;padding:4px">Plantões pendentes (sem chegada ou saída) contam como 0h até alguém lançar o horário.</div>
+    <div class="sub" style="font-size:12px;padding:4px">Horário não lançado conta como 0h até alguém lançar. Folga não reduz a meta; férias e estágio fora reduzem.</div>
   </div>`;
+}
+function relCalc(m) {
+  const ini = mesIni(m), fim = mesFim(m);
+  return (S.rel || []).filter(r => S.filtroAno === 'Todos' || r.ano === S.filtroAno).map(r => {
+    const sem = r.semanas.filter(w => w.semana >= ini && w.semana <= fim);
+    const horasMes = r.dias.filter(d => d.data >= ini && d.data <= fim).reduce((t, d) => t + d.minutos, 0);
+    const realSem = sem.reduce((t, w) => t + w.realizado, 0), metaSem = sem.reduce((t, w) => t + w.meta, 0);
+    const folgas = r.dias.filter(d => d.data >= ini && d.data <= fim && d.tipos.split(',').includes('folga')).length;
+    return { r, sem, horasMes, realSem, metaSem, saldoMes: realSem - metaSem, folgas };
+  });
+}
+function telaRelatorio(tabs) {
+  const m = S.relMes || mesIni(hojeS()); const ini = mesIni(m), fim = mesFim(m);
+  const semanas = []; for (let s = segunda(ini) < ini ? addD(segunda(ini), 7) : segunda(ini); s <= fim; s = addD(s, 7)) semanas.push(s);
+  const atual = segunda(hojeS());
+  const L = relCalc(m);
+  const cel = (real, meta) => `${fmtMin(real, false)}<small class="${clsMin(real - meta)}">${fmtMin(real - meta)}</small>`;
+  const tabela = `<table class="rel"><thead><tr><th class="nmcol">Residente</th>${semanas.map(s => `<th>${ddmm(s)}–${ddmm(addD(s, 6))}${s === atual ? '<br><span style="font-weight:400">em andamento</span>' : ''}</th>`).join('')}<th>Horas no mês</th><th>Saldo do mês</th><th>Folgas</th><th>Banco total</th></tr></thead><tbody>
+    ${L.map(x => `<tr><td class="nmcol"><a href="#residente/${x.r.id}/${ini}" style="color:var(--tx)">${esc(x.r.nome)}</a> <span class="tag">${x.r.ano}</span></td>${semanas.map(s => { const w = x.sem.find(z => z.semana === s); return `<td>${w ? cel(w.realizado, w.meta) + (w.folgas ? `<small style="color:#8A3A10;font-weight:500">${w.folgas} folga${w.folgas > 1 ? 's' : ''}</small>` : '') : '—'}</td>`; }).join('')}
+      <td><b>${fmtMin(x.horasMes, false)}</b></td><td><b class="${clsMin(x.saldoMes)}">${fmtMin(x.saldoMes)}</b></td><td>${x.folgas}</td><td><b class="${clsMin(x.r.resumo.saldo_min)}">${fmtMin(x.r.resumo.saldo_min)}</b></td></tr>`).join('') || `<tr><td class="nmcol">—</td></tr>`}
+  </tbody></table>`;
+  return `<div class="top">
+    <div><h1>Banco de horas</h1><div class="sub">Horas por semana e por mês, folgas e saldo</div></div>
+    ${tabs}
+    <div class="between"><div class="row" style="font-weight:600;font-size:14px"><button class="icon" aria-label="Mês anterior" data-relmes="-1">‹</button><span style="min-width:116px;text-align:center">${nomeMes(ini)}</span><button class="icon" aria-label="Próximo mês" data-relmes="1">›</button></div>
+      <button class="btn sm" id="xlsxRel" ${S.rel ? '' : 'disabled'}>Baixar Excel</button></div>
+    <div class="chips">${['Todos', 'R1', 'R2', 'R3'].map(a => `<button class="chip ${S.filtroAno === a ? 'on' : ''}" data-ano="${a}">${a}</button>`).join('')}</div>
+  </div>
+  <div class="main">
+    ${S.rel ? `<div class="card" style="padding:0;overflow:hidden"><div class="scroll" style="overflow:auto;max-height:70vh">${tabela}</div></div>` : '<div class="empty"><span class="spin"></span></div>'}
+    <div class="sub" style="font-size:12px;padding:0 4px">Cada semana: horas feitas e, embaixo, a diferença para a meta (azul = fez a mais, laranja = fez a menos). O <b>saldo do mês</b> soma as semanas que começam no mês. <b>Horas no mês</b> soma todos os dias do mês. <b>Banco total</b> é o saldo acumulado com as baixas.</div>
+  </div>`;
+}
+function exportarRelatorio() {
+  const m = S.relMes || mesIni(hojeS()); const ini = mesIni(m), fim = mesFim(m);
+  const H = x => Math.round(x / 60 * 100) / 100;
+  const L = relCalc(m);
+  const resumo = [['Residente', 'Ano', 'Horas no mês (h)', 'Horas das semanas (h)', 'Meta das semanas (h)', 'Saldo do mês (h)', 'Folgas no mês', 'Banco de horas acumulado (h)']]
+    .concat(L.map(x => [x.r.nome, x.r.ano, H(x.horasMes), H(x.realSem), H(x.metaSem), H(x.saldoMes), x.folgas, H(x.r.resumo.saldo_min)]));
+  const porSem = [['Residente', 'Ano', 'Semana', 'Horas feitas (h)', 'Meta (h)', 'Saldo da semana (h)', 'Folgas', 'Pendentes']];
+  L.forEach(x => x.sem.forEach(w => porSem.push([x.r.nome, x.r.ano, ddmmyy(w.semana) + ' a ' + ddmmyy(addD(w.semana, 6)), H(w.realizado), H(w.meta), H(w.realizado - w.meta), w.folgas, w.pendentes])));
+  const porDia = [['Residente', 'Ano', 'Data', 'Dia', 'Função', 'Horas (h)']];
+  L.forEach(x => x.r.dias.filter(d => d.data >= ini && d.data <= fim).forEach(d => porDia.push([x.r.nome, x.r.ano, ddmmyy(d.data), DIAS[s2d(d.data).getDay()], d.tipos.split(',').map(t => FUNC[t]?.n || t).join(' + '), H(d.minutos)])));
+  const wb = XLSX.utils.book_new();
+  [['Resumo do mês', resumo, [26, 6, 16, 20, 20, 16, 14, 26]], ['Por semana', porSem, [26, 6, 24, 16, 12, 18, 8, 10]], ['Por dia', porDia, [26, 6, 12, 10, 26, 10]]].forEach(([n, a, w]) => {
+    const ws = XLSX.utils.aoa_to_sheet(a); ws['!cols'] = w.map(x => ({ wch: x })); XLSX.utils.book_append_sheet(wb, ws, n);
+  });
+  const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  entregarArquivo(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `Carga horaria residentes ${MESES[Number(ini.slice(5, 7)) - 1]} ${ini.slice(0, 4)}.xlsx`, 'Planilha pronta');
 }
 
 // ----- RESIDENTE -----
 function corDia(rid, s, lista) {
-  const a = ausenciaEm(rid, s); if (a) return ['#DCCFF2', '#3F2775'];
-  if (!lista.length) return ['#F6F7F9', '#7C8692'];
-  if (lista.some(e => e.pendente)) return ['#FBD7BE', '#7A2E08'];
-  if (lista.some(e => e.minutos == null)) return ['#fff', '#14171C'];
-  const dif = lista.reduce((t, e) => t + e.minutos - e.prev_min, 0);
+  const a = ausenciaEm(rid, s);
+  if (!lista.length) return a ? [FUNC.ferias.bg, FUNC.ferias.fg] : ['#F6F7F9', '#7C8692'];
+  const ch = lista.filter(e => e.com_horario);
+  if (!ch.length) { const t = lista[0].tipo; return [FUNC[t].bg, FUNC[t].fg]; }
+  if (ch.some(e => e.pendente)) return ['#FBD7BE', '#7A2E08'];
+  if (ch.some(e => e.minutos == null)) return ['#fff', '#14171C'];
+  const dif = ch.reduce((t, e) => t + e.minutos - e.prev_min, 0);
   if (dif > 10) return ['#0E5FA8', '#fff']; if (dif < -10) return ['#E8833A', '#fff']; return ['#C9DCF0', '#0A3A66'];
 }
 function telaResidente() {
@@ -505,8 +736,14 @@ function telaResidente() {
   const saldo = res.saldo_min || 0;
   const off = (s2d(ini).getDay() + 6) % 7; let cells = '';
   for (let i = 0; i < off; i++) cells += '<div class="d x"></div>';
-  for (let s = ini; s <= fim; s = addD(s, 1)) { const l = meus.filter(e => e.data === s); const [bg, fg] = corDia(rid, s, l); cells += `<a class="d" href="#hoje/${s}" style="background:${bg};color:${fg};border-color:${l.length && l.some(e => e.minutos == null) && !l.some(e => e.pendente) ? '#9DBEDF' : 'transparent'}">${Number(s.slice(8))}</a>`; }
+  for (let s = ini; s <= fim; s = addD(s, 1)) {
+    const l = meus.filter(e => e.data === s); const [bg, fg] = corDia(rid, s, l);
+    const cod = l.map(e => FUNC[e.tipo].c).join('+');
+    const vazio = !l.length && diaUtil(s) && s >= r.inicio_controle && !ausenciaEm(rid, s);
+    cells += `<button class="d" data-resdia="${rid}" data-dia="${s}" style="background:${bg};color:${fg};border-color:${l.some(e => e.com_horario && e.minutos == null && !e.pendente) ? '#9DBEDF' : vazio ? '#F2C9A8' : 'transparent'}">${Number(s.slice(8))}<small style="color:inherit;opacity:.85">${esc(cod)}</small></button>`;
+  }
   const realMes = meus.reduce((t, e) => t + (e.minutos || 0), 0);
+  const folgasMes = meus.filter(e => e.tipo === 'folga').length;
   const semanas = (S.extrato?.semanas || []).slice(0, 8);
   const baixas = S.extrato?.baixas || [];
   const aus = (S.dados.ausencias || []).filter(a => a.residente_id === rid);
@@ -520,23 +757,23 @@ function telaResidente() {
   </div>
   <div class="main">
     <div class="card" style="display:flex;flex-direction:column;gap:8px">
-      <div class="between"><div class="row" style="font-weight:600;font-size:14px"><a class="icon" aria-label="Mês anterior" href="#residente/${rid}/${addMes(ini, -1)}">‹</a><span style="min-width:120px;text-align:center">${nomeMes(ini)}</span><a class="icon" aria-label="Próximo mês" href="#residente/${rid}/${addMes(ini, 1)}">›</a></div><span class="sub" style="font-size:12px">${fmtMin(realMes, false)} no mês</span></div>
+      <div class="between"><div class="row" style="font-weight:600;font-size:14px"><a class="icon" aria-label="Mês anterior" href="#residente/${rid}/${addMes(ini, -1)}">‹</a><span style="min-width:116px;text-align:center">${nomeMes(ini)}</span><a class="icon" aria-label="Próximo mês" href="#residente/${rid}/${addMes(ini, 1)}">›</a></div><span class="sub" style="font-size:12px">${fmtMin(realMes, false)} · ${folgasMes} folga${folgasMes === 1 ? '' : 's'}</span></div>
       <div class="cal">${['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map(x => `<div class="h">${x}</div>`).join('')}${cells}</div>
-      <div class="legend"><span><i style="background:#0E5FA8"></i>Fez a mais</span><span><i style="background:#C9DCF0"></i>Cumpriu</span><span><i style="background:#E8833A"></i>Saiu cedo</span><span><i style="background:#FBD7BE"></i>Pendente</span><span><i style="background:#fff;border:1px solid #9DBEDF"></i>Escalado</span><span><i style="background:#DCCFF2"></i>Férias/abono</span></div>
+      <div class="legend"><span><i style="background:#0E5FA8"></i>Fez a mais</span><span><i style="background:#C9DCF0"></i>Cumpriu</span><span><i style="background:#E8833A"></i>Saiu cedo</span><span><i style="background:#FBD7BE"></i>Pendente</span><span><i style="background:#fff;border:1px solid #9DBEDF"></i>A lançar</span><span><i style="background:${FUNC.folga.bg}"></i>Folga</span><span><i style="background:${FUNC.ferias.bg}"></i>Férias</span><span><i style="background:${FUNC.estagio.bg}"></i>Estágio</span></div>
+      <span class="sub" style="font-size:12px">Toque num dia para definir a função e lançar os horários.</span>
     </div>
-    <div class="card"><div class="between"><span style="font-size:14px">Semana atual</span><b>${fmtMin(res.semana_real_min, false)} de ${fmtMin(res.semana_meta_min, false)}</b></div>${res.pendentes ? `<div class="sub" style="font-size:12px;color:#A63F0C;margin-top:4px">${res.pendentes} plantão(ões) pendente(s) no total</div>` : ''}</div>
-    <h2>Plantões do mês</h2>
-    <div class="list">${meus.map(e => `<a class="li" href="#hoje/${e.data}"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600;font-size:14px">${DIAS[s2d(e.data).getDay()].slice(0, 3)} ${ddmm(e.data)} · ${TIPO_CURTO[e.tipo]}</span><span class="sub" style="font-size:12px">${e.chegada || '--:--'} – ${e.saida || '--:--'}${e.saida_por ? ' · ' + esc(e.saida_por) : e.chegada_por ? ' · ' + esc(e.chegada_por) : ''}</span></div><span style="font-weight:700;font-size:13px" class="${e.minutos == null ? '' : clsMin(e.minutos - e.prev_min)}">${e.minutos == null ? (e.pendente ? '<span class="pill p-or">pendente</span>' : '<span class="pill p-gy">escalado</span>') : fmtMin(e.minutos, false)}</span></a>`).join('') || '<div class="empty">Sem plantões neste mês.</div>'}</div>
+    <div class="card"><div class="between"><span style="font-size:14px">Semana atual</span><b>${fmtMin(res.semana_real_min, false)} de ${fmtMin(res.semana_meta_min, false)}</b></div>${res.pendentes ? `<div class="sub" style="font-size:12px;color:#A63F0C;margin-top:4px">${res.pendentes} horário(s) pendente(s) no total</div>` : ''}</div>
+    <h2>Dia a dia no mês</h2>
+    <div class="list">${meus.map(e => `<button class="li" style="width:100%;border-left:0;border-right:0;border-top:0;background:#fff;text-align:left;cursor:pointer" data-resdia="${rid}" data-dia="${e.data}"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600;font-size:14px">${DIAS[s2d(e.data).getDay()].slice(0, 3)} ${ddmm(e.data)} · ${FUNC[e.tipo].n}</span>${e.com_horario ? `<span class="sub" style="font-size:12px">${e.chegada || '--:--'} – ${e.saida || '--:--'}${e.saida_por ? ' · ' + esc(e.saida_por) : e.chegada_por ? ' · ' + esc(e.chegada_por) : ''}</span>` : ''}</div><span style="font-weight:700;font-size:13px" class="${e.minutos == null ? '' : clsMin(e.minutos - e.prev_min)}">${!e.com_horario ? '' : e.minutos == null ? (e.pendente ? '<span class="pill p-or">pendente</span>' : '<span class="pill p-gy">a lançar</span>') : fmtMin(e.minutos, false)}</span></button>`).join('') || '<div class="empty">Nada registrado neste mês.</div>'}</div>
     <h2>Semanas</h2>
-    <div class="list">${semanas.map(w => `<div class="li"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600">${ddmm(w.semana)} a ${ddmm(addD(w.semana, 6))}${w.semana === segunda(hojeS()) ? ' <span class="pill p-gr">atual</span>' : ''}</span><span class="sub" style="font-size:12px">${fmtMin(w.realizado, false)} de ${fmtMin(w.meta, false)}${w.pendentes ? ' · ' + w.pendentes + ' pendente(s)' : ''}</span></div><b class="${clsMin(w.realizado - w.meta)}">${fmtMin(w.realizado - w.meta)}</b></div>`).join('') || '<div class="empty">—</div>'}</div>
+    <div class="list">${semanas.map(w => `<div class="li"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600">${ddmm(w.semana)} a ${ddmm(addD(w.semana, 6))}${w.semana === segunda(hojeS()) ? ' <span class="pill p-gr">atual</span>' : ''}</span><span class="sub" style="font-size:12px">${fmtMin(w.realizado, false)} de ${fmtMin(w.meta, false)}${w.folgas ? ' · ' + w.folgas + ' folga' + (w.folgas > 1 ? 's' : '') : ''}${w.pendentes ? ' · ' + w.pendentes + ' pendente(s)' : ''}</span></div><b class="${clsMin(w.realizado - w.meta)}">${fmtMin(w.realizado - w.meta)}</b></div>`).join('') || '<div class="empty">—</div>'}</div>
     <h2>Baixas no banco de horas</h2>
     <div class="list">${baixas.map(b => `<div class="li"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:14px;font-weight:600">${ddmmyy(b.data)} · <span class="neg">−${fmtMin(b.minutos, false)}</span></span><span class="sub" style="font-size:12px">“${esc(b.justificativa)}” · por ${esc(b.por)} em ${dataHora(b.em)}</span></div><button class="icon" aria-label="Excluir baixa" data-delbaixa="${b.id}">×</button></div>`).join('') || '<div class="empty">Nenhuma baixa.</div>'}</div>
-    <h2>Férias e abonos</h2>
-    <div class="list">${aus.map(a => `<div class="li"><span style="font-size:14px">${a.tipo === 'ferias' ? 'Férias' : 'Abono'} · ${ddmmyy(a.inicio)} a ${ddmmyy(a.fim)}${a.obs ? ' · ' + esc(a.obs) : ''}</span><button class="icon" aria-label="Excluir" data-delaus="${a.id}">×</button></div>`).join('')}<a class="li" href="javascript:void 0" id="addAus" style="color:var(--ac);font-weight:600">+ Lançar férias ou abono</a></div>
+    <h2>Férias e abonos (períodos)</h2>
+    <div class="list">${aus.map(a => `<div class="li"><span style="font-size:14px">${a.tipo === 'ferias' ? 'Férias' : 'Abono'} · ${ddmmyy(a.inicio)} a ${ddmmyy(a.fim)}${a.obs ? ' · ' + esc(a.obs) : ''}</span><button class="icon" aria-label="Excluir" data-delaus="${a.id}">×</button></div>`).join('')}<a class="li" href="javascript:void 0" id="addAus" style="color:var(--ac);font-weight:600">+ Lançar período de férias ou abono</a></div>
     <button class="btn sec" id="editRes">Editar cadastro</button>
   </div>`;
 }
-
 function darBaixa(rid) {
   const r = resById(rid);
   modal(`<h2>Dar baixa no banco de horas</h2><div class="sub">${esc(r.nome)} (${r.ano}) · saldo atual ${fmtMin(r.resumo?.saldo_min)}</div>
@@ -547,16 +784,16 @@ function darBaixa(rid) {
     (el, close) => { $('#bs', el).onclick = () => acao(() => rpc('dar_baixa', { p_token: S.token, p_rid: rid, p_data: $('#bd', el).value, p_minutos: (Number($('#bh', el).value) || 0) * 60 + (Number($('#bm', el).value) || 0), p_justificativa: $('#bj', el).value }), 'Baixa registrada').then(close, () => {}); });
 }
 function editarAusencia(rid) {
-  modal(`<h2>Férias ou abono</h2>
-    <label class="f">Residente<select id="ar">${optResidentes(rid)}</select></label>
+  modal(`<h2>Período de férias ou abono</h2>
+    <label class="f">Residente<select id="ar"><option value="">Escolha…</option>${optResidentes(rid)}</select></label>
     <label class="f">Tipo<select id="at"><option value="ferias">Férias</option><option value="abono">Abono (atestado, congresso…)</option></select></label>
     <div class="row"><label class="f" style="flex:1">De<input id="ai" type="date"></label><label class="f" style="flex:1">Até<input id="af" type="date"></label></div>
     <label class="f">Observação (opcional)<input id="ao" maxlength="200"></label>
-    <div class="sub" style="font-size:12px">Para dividir as férias, lance cada período separadamente. Os dias de férias/abono não contam na meta.</div>
+    <div class="sub" style="font-size:12px">Para dividir as férias, lance cada período separadamente. Esses dias não contam na meta.</div>
     <div class="row"><button class="btn sec" style="flex:1" data-fechar>Cancelar</button><button class="btn" style="flex:1" id="as">Salvar</button></div>`,
-    (el, close) => { $('#as', el).onclick = () => acao(() => rpc('salvar_ausencia', { p_token: S.token, p_id: null, p_rid: $('#ar', el).value, p_tipo: $('#at', el).value, p_inicio: $('#ai', el).value || null, p_fim: $('#af', el).value || null, p_obs: $('#ao', el).value }), 'Salvo').then(close, () => {}); });
+    (el, close) => { ligarSelectResidente($('#ar', el)); $('#as', el).onclick = () => acao(() => rpc('salvar_ausencia', { p_token: S.token, p_id: null, p_rid: $('#ar', el).value || null, p_tipo: $('#at', el).value, p_inicio: $('#ai', el).value || null, p_fim: $('#af', el).value || null, p_obs: $('#ao', el).value }), 'Salvo').then(close, () => {}); });
 }
-function editarResidente(r) {
+function editarResidente(r, aoSalvar) {
   const novo = !r; r = r || { nome: '', ano: 'R1', inicio_controle: hojeS(), ativo: true, obs: '' };
   modal(`<h2>${novo ? 'Novo residente' : 'Editar residente'}</h2>
     <label class="f">Nome<input id="rn" value="${esc(r.nome)}" autocapitalize="words"></label>
@@ -565,58 +802,84 @@ function editarResidente(r) {
     <label class="f">Observação<input id="ro" value="${esc(r.obs || '')}"></label>
     <label class="row" style="font-size:14px"><input type="checkbox" id="rv" ${r.ativo ? 'checked' : ''} style="width:20px;height:20px"> Ativo</label>
     <div class="row"><button class="btn sec" style="flex:1" data-fechar>Cancelar</button><button class="btn" style="flex:1" id="rs">Salvar</button></div>`,
-    (el, close) => { $('#rs', el).onclick = () => acao(() => rpc('salvar_residente', { p_token: S.token, p_id: novo ? null : r.id, p_nome: $('#rn', el).value, p_ano: $('#ra', el).value, p_inicio: $('#ri', el).value || null, p_ativo: $('#rv', el).checked, p_obs: $('#ro', el).value }), 'Salvo').then(close, () => {}); });
+    (el, close) => { $('#rs', el).onclick = () => acao(() => rpc('salvar_residente', { p_token: S.token, p_id: novo ? null : r.id, p_nome: $('#rn', el).value, p_ano: $('#ra', el).value, p_inicio: $('#ri', el).value || null, p_ativo: $('#rv', el).checked, p_obs: $('#ro', el).value }), 'Salvo').then(id => { close(); if (aoSalvar) aoSalvar(id); }, () => {}); });
 }
 
 // ----- ESPELHO -----
-function telaEspelho() {
-  const [, rid, mm] = rota(); const r = resById(rid); if (!r) return '<div class="empty">Residente não encontrado.</div>';
-  const ini = mesIni(mm || hojeS()), fim = mesFim(ini);
+function htmlEspelho(rid, ini) {
+  const r = resById(rid); const fim = mesFim(ini);
   const meus = S.dados.escala.filter(e => e.residente_id === rid);
-  const tot = meus.reduce((t, e) => t + (e.minutos || 0), 0), prev = meus.reduce((t, e) => t + e.prev_min, 0);
+  const comH = meus.filter(e => e.com_horario);
+  const tot = comH.reduce((t, e) => t + (e.minutos || 0), 0), prev = comH.reduce((t, e) => t + e.prev_min, 0);
   const sem = (S.extrato?.semanas || []).filter(w => addD(w.semana, 6) >= ini && w.semana <= fim).reverse();
   const bx = (S.extrato?.baixas || []).filter(b => b.data >= ini && b.data <= fim);
   const aus = (S.dados.ausencias || []).filter(a => a.residente_id === rid && a.fim >= ini && a.inicio <= fim);
-  const corpo = `<div style="font-family:Inter,Arial,sans-serif">
+  const folgas = meus.filter(e => e.tipo === 'folga').length;
+  const T = 'border:1px solid #9AA4AF;padding:4px 5px;text-align:left;font-size:11px';
+  return `<div style="font-family:Inter,Arial,sans-serif;color:#000;background:#fff;padding:4px">
     <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #14171C;padding-bottom:8px;margin-bottom:10px">
-      <div><div style="font-size:18px;font-weight:700">Espelho de carga horária</div><div>Residência médica · ${esc(nomeMes(ini))}</div></div>
-      <div style="text-align:right"><div style="font-size:15px;font-weight:700">${esc(r.nome)}</div><div>${r.ano} · meta ${S.dados.meta_semanal_horas}h/semana</div></div></div>
-    <div class="scroll"><table class="esp"><thead><tr><th>Data</th><th>Plantão</th><th>Chegada</th><th>Saída</th><th>Horas</th><th>Previsto</th><th>Dif.</th><th>Lançado por</th></tr></thead><tbody>
-    ${meus.map(e => `<tr><td>${DIAS[s2d(e.data).getDay()].slice(0, 3)} ${ddmm(e.data)}</td><td>${TIPO_CURTO[e.tipo]}</td><td>${e.chegada || '—'}</td><td>${e.saida || '—'}</td><td>${e.minutos == null ? (e.pendente ? 'pendente' : '—') : fmtMin(e.minutos, false)}</td><td>${fmtMin(e.prev_min, false)}</td><td>${e.minutos == null ? '' : fmtMin(e.minutos - e.prev_min)}</td><td>${esc([e.chegada_por, e.saida_por].filter((v, i, a) => v && a.indexOf(v) === i).join(', '))}</td></tr>`).join('') || '<tr><td colspan="8">Sem plantões no mês.</td></tr>'}
-    <tr><th colspan="4">Total do mês</th><th>${fmtMin(tot, false)}</th><th>${fmtMin(prev, false)}</th><th>${fmtMin(tot - prev)}</th><th></th></tr></tbody></table></div>
-    <div style="margin-top:12px;font-weight:700">Semanas</div>
-    <table class="esp"><thead><tr><th>Semana</th><th>Realizado</th><th>Meta</th><th>Saldo da semana</th></tr></thead><tbody>
-    ${sem.map(w => `<tr><td>${ddmm(w.semana)} a ${ddmm(addD(w.semana, 6))}</td><td>${fmtMin(w.realizado, false)}</td><td>${fmtMin(w.meta, false)}</td><td>${fmtMin(w.realizado - w.meta)}</td></tr>`).join('') || '<tr><td colspan="4">—</td></tr>'}</tbody></table>
-    ${aus.length ? `<div style="margin-top:8px">Férias/abonos: ${aus.map(a => (a.tipo === 'ferias' ? 'férias ' : 'abono ') + ddmm(a.inicio) + '–' + ddmm(a.fim)).join('; ')}</div>` : ''}
-    ${bx.length ? `<div style="margin-top:8px">Baixas no mês: ${bx.map(b => ddmm(b.data) + ' −' + fmtMin(b.minutos, false) + ' (' + esc(b.justificativa) + ')').join('; ')}</div>` : ''}
-    <div style="margin-top:10px;font-size:14px"><b>Saldo acumulado no banco de horas: ${fmtMin(S.extrato?.resumo?.saldo_min)}</b> <span style="font-size:11px">(semanas fechadas até ${ddmm(addD(segunda(hojeS()), -1))}, já descontadas as baixas)</span></div>
-    <div style="display:flex;gap:40px;margin-top:50px"><div style="flex:1;border-top:1px solid #000;padding-top:4px;text-align:center">${esc(r.nome)} – residente</div><div style="flex:1;border-top:1px solid #000;padding-top:4px;text-align:center">Chefe / preceptor</div></div>
-    <div style="margin-top:14px;font-size:10px;color:#555">Emitido em ${dataHora(new Date().toISOString())} por ${esc(S.me.nome)}</div></div>`;
+      <div><div style="font-size:18px;font-weight:700">Espelho de carga horária</div><div style="font-size:12px">Residência médica · ${esc(nomeMes(ini))}</div></div>
+      <div style="text-align:right"><div style="font-size:15px;font-weight:700">${esc(r.nome)}</div><div style="font-size:12px">${r.ano} · meta ${S.dados.meta_semanal_horas}h/semana</div></div></div>
+    <table style="width:100%;border-collapse:collapse"><thead><tr>${['Data', 'Função', 'Chegada', 'Saída', 'Horas', 'Previsto', 'Dif.', 'Lançado por'].map(h => `<th style="${T};background:#EEF0F3">${h}</th>`).join('')}</tr></thead><tbody>
+    ${meus.map(e => `<tr><td style="${T}">${DIAS[s2d(e.data).getDay()].slice(0, 3)} ${ddmm(e.data)}</td><td style="${T}">${FUNC[e.tipo].n}</td><td style="${T}">${e.com_horario ? e.chegada || '—' : ''}</td><td style="${T}">${e.com_horario ? e.saida || '—' : ''}</td><td style="${T}">${!e.com_horario ? '' : e.minutos == null ? (e.pendente ? 'pendente' : '—') : fmtMin(e.minutos, false)}</td><td style="${T}">${e.com_horario ? fmtMin(e.prev_min, false) : ''}</td><td style="${T}">${e.minutos == null ? '' : fmtMin(e.minutos - e.prev_min)}</td><td style="${T}">${esc([e.chegada_por, e.saida_por].filter((v, i, a) => v && a.indexOf(v) === i).join(', '))}</td></tr>`).join('') || `<tr><td style="${T}" colspan="8">Nada registrado no mês.</td></tr>`}
+    <tr><th style="${T}" colspan="4">Total do mês · ${folgas} folga${folgas === 1 ? '' : 's'}</th><th style="${T}">${fmtMin(tot, false)}</th><th style="${T}">${fmtMin(prev, false)}</th><th style="${T}">${fmtMin(tot - prev)}</th><th style="${T}"></th></tr></tbody></table>
+    <div style="margin-top:12px;font-weight:700;font-size:13px">Semanas</div>
+    <table style="width:100%;border-collapse:collapse"><thead><tr>${['Semana', 'Realizado', 'Meta', 'Saldo da semana', 'Folgas'].map(h => `<th style="${T};background:#EEF0F3">${h}</th>`).join('')}</tr></thead><tbody>
+    ${sem.map(w => `<tr><td style="${T}">${ddmm(w.semana)} a ${ddmm(addD(w.semana, 6))}</td><td style="${T}">${fmtMin(w.realizado, false)}</td><td style="${T}">${fmtMin(w.meta, false)}</td><td style="${T}">${fmtMin(w.realizado - w.meta)}</td><td style="${T}">${w.folgas || 0}</td></tr>`).join('') || `<tr><td style="${T}" colspan="5">—</td></tr>`}</tbody></table>
+    ${aus.length ? `<div style="margin-top:8px;font-size:12px">Férias/abonos: ${aus.map(a => (a.tipo === 'ferias' ? 'férias ' : 'abono ') + ddmm(a.inicio) + '–' + ddmm(a.fim)).join('; ')}</div>` : ''}
+    ${bx.length ? `<div style="margin-top:8px;font-size:12px">Baixas no mês: ${bx.map(b => ddmm(b.data) + ' −' + fmtMin(b.minutos, false) + ' (' + esc(b.justificativa) + ')').join('; ')}</div>` : ''}
+    <div style="margin-top:10px;font-size:13px"><b>Saldo acumulado no banco de horas: ${fmtMin(S.extrato?.resumo?.saldo_min)}</b> <span style="font-size:10px">(semanas fechadas até ${ddmm(addD(segunda(hojeS()), -1))}, já descontadas as baixas)</span></div>
+    <div style="display:flex;gap:40px;margin-top:50px;font-size:12px"><div style="flex:1;border-top:1px solid #000;padding-top:4px;text-align:center">${esc(r.nome)} – residente</div><div style="flex:1;border-top:1px solid #000;padding-top:4px;text-align:center">Chefe / preceptor</div></div>
+    <div style="margin-top:14px;font-size:9px;color:#555">Emitido em ${dataHora(new Date().toISOString())} por ${esc(S.me.nome)}</div></div>`;
+}
+function telaEspelho() {
+  const [, rid, mm] = rota(); const r = resById(rid); if (!r) return '<div class="empty">Residente não encontrado.</div>';
+  const ini = mesIni(mm || hojeS());
+  const corpo = htmlEspelho(rid, ini);
   $('#print').innerHTML = corpo;
   return `<div class="top"><a href="#residente/${rid}/${ini}" style="font-size:14px;font-weight:600">‹ Voltar</a>
-    <div class="between"><h1>Espelho</h1><div class="row"><a class="icon" aria-label="Mês anterior" href="#espelho/${rid}/${addMes(ini, -1)}">‹</a><a class="icon" aria-label="Próximo mês" href="#espelho/${rid}/${addMes(ini, 1)}">›</a><button class="btn sm" onclick="window.print()">Imprimir / PDF</button></div></div></div>
-    <div class="main"><div class="card">${corpo}</div></div>`;
+    <div class="between"><h1>Espelho</h1><div class="row"><a class="icon" aria-label="Mês anterior" href="#espelho/${rid}/${addMes(ini, -1)}">‹</a><a class="icon" aria-label="Próximo mês" href="#espelho/${rid}/${addMes(ini, 1)}">›</a></div></div>
+    <button class="btn" id="pdf">Gerar PDF (salvar, enviar ou imprimir)</button></div>
+    <div class="main"><div class="card scroll" style="overflow-x:auto"><div style="min-width:640px">${corpo}</div></div></div>`;
+}
+async function gerarPdf() {
+  const [, rid, mm] = rota(); const r = resById(rid); const ini = mesIni(mm || hojeS());
+  const b = $('#pdf'); b.disabled = true; b.textContent = 'Gerando PDF…';
+  try {
+    await carregarScript('https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js');
+    const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-10000px;top:0;width:760px;background:#fff';
+    box.innerHTML = htmlEspelho(rid, ini); document.body.appendChild(box);
+    const blob = await html2pdf().set({ margin: [10, 10, 10, 10], html2canvas: { scale: 2, backgroundColor: '#ffffff' }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'] } }).from(box.firstChild).outputPdf('blob');
+    box.remove();
+    entregarArquivo(new Blob([blob], { type: 'application/pdf' }), `Espelho ${r.nome} ${MESES[Number(ini.slice(5, 7)) - 1]} ${ini.slice(0, 4)}.pdf`, 'PDF pronto');
+  } catch (e) { toast(e.message || 'Erro ao gerar o PDF.', true); }
+  b.disabled = false; b.textContent = 'Gerar PDF (salvar, enviar ou imprimir)';
 }
 
 // ----- HISTÓRICO -----
 function telaHistorico() {
   const cores = { 'LANÇOU': 'p-gr', 'CORRIGIU': 'p-ok', 'APAGOU': 'p-or', 'BAIXA': 'p-pu', 'TROCA': 'p-gy', 'ESCALOU': 'p-gy', 'IMPORTOU': 'p-gy', 'CRIOU': 'p-gy', 'ALTEROU': 'p-ok' };
-  const fil = [[null, 'Tudo'], ['LANÇOU', 'Lançamentos'], ['CORRIGIU', 'Correções'], ['APAGOU', 'Exclusões'], ['BAIXA', 'Baixas'], ['TROCA', 'Trocas']];
+  const fil = [[null, 'Tudo'], ['LANÇOU', 'Lançamentos'], ['CORRIGIU', 'Correções'], ['APAGOU', 'Exclusões'], ['BAIXA', 'Baixas'], ['TROCA', 'Trocas'], ['ESCALOU', 'Escala']];
+  const per = [['tudo', 'Todo o período'], ['hoje', 'Hoje'], ['7d', 'Últimos 7 dias'], ['mesatual', 'Este mês'], ['dia', 'Um dia…'], ['mes', 'Um mês…'], ['ano', 'Um ano…']];
+  const anoAtual = new Date().getFullYear();
+  const campo = S.histPer === 'dia' ? `<input id="hval" type="date" class="chip" style="padding:7px 10px" value="${S.histVal}">`
+    : S.histPer === 'mes' ? `<input id="hval" type="month" class="chip" style="padding:7px 10px" value="${S.histVal}">`
+    : S.histPer === 'ano' ? `<select id="hval" class="chip" style="padding:7px 10px"><option value="">Ano…</option>${[anoAtual, anoAtual - 1, anoAtual - 2, anoAtual + 1].map(a => `<option ${String(a) === S.histVal ? 'selected' : ''}>${a}</option>`).join('')}</select>` : '';
   let dia = '';
   const itens = (S.hist || []).map(h => {
     const d = d2s(new Date(h.quando)); let cab = '';
     if (d !== dia) { dia = d; cab = `<h3>${d === hojeS() ? 'Hoje' : d === addD(hojeS(), -1) ? 'Ontem' : DIAS[s2d(d).getDay()] + ', ' + ddmmyy(d)}</h3>`; }
-    const det = h.antes && h.depois && Object.keys(h.depois).length === 1 && !h.depois.id ? '' : '';
     return cab + `<div class="card hist" style="display:flex;flex-direction:column;gap:6px">
       <div class="between"><span class="pill ${cores[h.acao] || 'p-gy'}" style="font-size:11px;letter-spacing:.04em">${esc(h.acao)}</span><span class="when">${horaDe(h.quando)}</span></div>
-      <span style="font-size:14px;line-height:1.4"><b>${esc(h.chefe_nome || '—')}</b> ${esc(h.descricao)}</span>${det}
+      <span style="font-size:14px;line-height:1.4"><b>${esc(h.chefe_nome || '—')}</b> ${esc(h.descricao)}</span>
       ${h.motivo ? `<span class="de">${h.acao === 'BAIXA' ? 'Justificativa' : 'Motivo'}: “${esc(h.motivo)}”</span>` : ''}
     </div>`;
   }).join('');
   return `<div class="top"><div><h1>Histórico</h1><div class="sub">Tudo o que foi lançado, corrigido ou apagado, com nome e horário</div></div>
     <div class="chips">${fil.map(([k, n]) => `<button class="chip ${S.histAcao === k ? 'on' : ''}" data-hacao="${k || ''}">${n}</button>`).join('')}</div>
-    <select id="hres" class="chip" style="padding:8px 10px;align-self:flex-start"><option value="">Todos os residentes</option>${(S.dados.residentes || []).map(r => `<option value="${r.id}" ${S.histRes === r.id ? 'selected' : ''}>${esc(r.nome)} (${r.ano})</option>`).join('')}</select>
-  </div><div class="main">${itens || '<div class="empty">Nada registrado ainda.</div>'}${(S.hist || []).length >= 300 ? '<div class="sub" style="text-align:center;font-size:12px">Mostrando os 300 registros mais recentes.</div>' : ''}</div>`;
+    <div class="chips"><select id="hper" class="chip" style="padding:7px 10px">${per.map(([k, n]) => `<option value="${k}" ${S.histPer === k ? 'selected' : ''}>${n}</option>`).join('')}</select>${campo}
+    <select id="hres" class="chip" style="padding:7px 10px;max-width:100%"><option value="">Todos os residentes</option>${(S.dados.residentes || []).map(r => `<option value="${r.id}" ${S.histRes === r.id ? 'selected' : ''}>${esc(r.nome)} (${r.ano})</option>`).join('')}</select></div>
+  </div><div class="main">${itens || '<div class="empty">Nada encontrado para esse filtro.</div>'}${(S.hist || []).length >= 500 ? '<div class="sub" style="text-align:center;font-size:12px">Mostrando os 500 registros mais recentes. Use o filtro de data para ver mais.</div>' : ''}</div>`;
 }
 
 // ----- AJUSTES -----
@@ -624,22 +887,26 @@ function telaAjustes() {
   const adm = S.me.papel === 'admin';
   const porAno = a => ativos().filter(r => r.ano === a).length;
   const inativos = (S.dados.residentes || []).filter(r => !r.ativo);
+  const zAtual = Number(localStorage.getItem('ponto_zoom') || 1);
   return `<div class="top"><div class="between"><h1>Ajustes</h1><span class="sub">${esc(S.me.nome)}${adm ? ' · admin' : ''}</span></div></div>
   <div class="main">
+    <h3>Tamanho da letra (neste aparelho)</h3>
+    <div class="zoombtns">${ZOOMS.map(([z, n]) => `<button data-zoom="${z}" class="${z === zAtual ? 'on' : ''}" style="font-size:${13 * z}px">${n}</button>`).join('')}</div>
     <h3>Carga horária</h3>
     <div class="list">
       <div class="li"><span>Meta semanal</span>${adm ? `<button class="btn sec sm" id="meta">${S.dados.meta_semanal_horas}h</button>` : `<b>${S.dados.meta_semanal_horas}h</b>`}</div>
-      <div class="li"><span>Plantão diurno</span><span class="sub">07:00 – 19:00 · 12h</span></div>
-      <div class="li"><span>Plantão noturno</span><span class="sub">19:00 – 07:00 · 12h</span></div>
-      <div class="li"><span>Sábado / domingo / feriado</span><span class="sub">07:00 – 07:00 · 24h</span></div>
+      ${ORDEM_COM.filter(t => t !== 'sabado24' && t !== 'domingo24').map(t => `<div class="li"><span>${FUNC[t].n}</span><span class="sub">${HORARIO[t]}</span></div>`).join('')}
+      <div class="li"><span>Folga</span><span class="sub" style="font-size:12px;text-align:right">sem horário · não reduz a meta</span></div>
+      <div class="li"><span>Estágio fora / férias</span><span class="sub" style="font-size:12px;text-align:right">sem horário · reduz a meta</span></div>
     </div>
     <h3>Residentes (${ativos().length} ativos · ${porAno('R1')} R1, ${porAno('R2')} R2, ${porAno('R3')} R3)</h3>
     <div class="list">${ativos().map(r => `<a class="li" href="javascript:void 0" data-editres="${r.id}"><span>${esc(r.nome)} <span class="tag">${r.ano}</span></span><span class="sub" style="font-size:12px">desde ${ddmmyy(r.inicio_controle)} ›</span></a>`).join('')}
-      <a class="li" href="javascript:void 0" id="novoRes" style="color:var(--ac);font-weight:600">+ Cadastrar residente</a></div>
+      <a class="li" href="javascript:void 0" id="novoRes" style="color:var(--ac);font-weight:600">+ Cadastrar residente</a>
+      <a class="li" href="javascript:void 0" id="variosRes" style="color:var(--ac);font-weight:600">+ Cadastrar vários de uma vez</a></div>
     ${inativos.length ? `<details><summary class="sub" style="padding:4px;cursor:pointer">Inativos / formados (${inativos.length})</summary><div class="list" style="margin-top:6px">${inativos.map(r => `<a class="li" href="javascript:void 0" data-editres="${r.id}"><span>${esc(r.nome)} <span class="tag">${r.ano}</span></span><span class="sub">›</span></a>`).join('')}</div></details>` : ''}
-    <h3>Férias e abonos</h3>
+    <h3>Períodos de férias e abonos</h3>
     <div class="list">${(S.dados.ausencias || []).filter(a => a.fim >= addD(hojeS(), -60)).map(a => `<div class="li"><span style="font-size:14px">${esc(resNome(a.residente_id))} · ${a.tipo === 'ferias' ? 'férias' : 'abono'}</span><div class="row"><span class="sub" style="font-size:12px">${ddmmyy(a.inicio)} – ${ddmmyy(a.fim)}</span><button class="icon" aria-label="Excluir" data-delaus="${a.id}">×</button></div></div>`).join('')}
-      <a class="li" href="javascript:void 0" id="addAus" style="color:var(--ac);font-weight:600">+ Lançar férias ou abono</a></div>
+      <a class="li" href="javascript:void 0" id="addAus" style="color:var(--ac);font-weight:600">+ Lançar período de férias ou abono</a></div>
     <h3>Feriados</h3>
     <div class="list">${(S.dados.feriados || []).filter(f => f.data >= addD(hojeS(), -30)).map(f => `<div class="li"><span style="font-size:14px">${ddmmyy(f.data)} · ${esc(f.descricao)}</span><button class="icon" aria-label="Excluir feriado" data-delfer="${f.id}">×</button></div>`).join('')}
       <a class="li" href="javascript:void 0" id="addFer" style="color:var(--ac);font-weight:600">+ Adicionar feriado</a></div>
@@ -663,34 +930,52 @@ function editarChefe(c) {
     <div class="row"><button class="btn sec" style="flex:1" data-fechar>Cancelar</button><button class="btn" style="flex:1" id="cs">Salvar</button></div>`,
     (el, close) => { $('#cs', el).onclick = () => acao(() => rpc('salvar_chefe', { p_token: S.token, p_id: novo ? null : c.id, p_nome: $('#cn', el).value, p_pin: $('#cp', el).value, p_papel: $('#cr', el).value, p_ativo: $('#ca', el).checked }), 'Salvo').then(close, () => {}); });
 }
+function variosResidentes() {
+  modal(`<h2>Cadastrar vários residentes</h2>
+    <label class="f">Ano<select id="va"><option>R1</option><option>R2</option><option>R3</option></select></label>
+    <label class="f">Nomes (um por linha)<textarea id="vn" style="height:200px" placeholder="Ana Lima&#10;Bruno Costa&#10;…"></textarea></label>
+    <label class="f">Contar horas desde<input id="vi" type="date" value="${hojeS()}"></label>
+    <div class="row"><button class="btn sec" style="flex:1" data-fechar>Cancelar</button><button class="btn" style="flex:1" id="vs">Cadastrar</button></div>`,
+    (el, close) => {
+      $('#vs', el).onclick = async () => {
+        const nomes = $('#vn', el).value.split('\n').map(x => x.trim()).filter(Boolean);
+        const exist = new Set((S.dados.residentes || []).map(r => semAc(r.nome)));
+        const novos = nomes.filter(n => !exist.has(semAc(n)));
+        if (!novos.length) return toast('Nenhum nome novo para cadastrar.', true);
+        $('#vs', el).disabled = true;
+        try { for (const n of novos) await rpc('salvar_residente', { p_token: S.token, p_id: null, p_nome: n, p_ano: $('#va', el).value, p_inicio: $('#vi', el).value || null, p_ativo: true, p_obs: null }); close(); toast(novos.length + ' residentes cadastrados'); recarregar(true); }
+        catch (e) { toast(e.message, true); $('#vs', el).disabled = false; recarregar(true); }
+      };
+    });
+}
 
 // ===== eventos =====
 function ligarEventos(app, tela) {
-  app.querySelectorAll('input[type=time][data-k]').forEach(inp => {
-    const salvar = async () => {
-      const e = S.dados.escala.find(x => x.id === inp.dataset.k); const c = inp.dataset.c; const v = inp.value;
-      if ((e[c] || '') === v || inp.dataset.busy) return;
-      if (!v) { const ok = await confirmar('Apagar ' + (c === 'chegada' ? 'a chegada' : 'a saída') + '?', resNome(e.residente_id) + ' · ' + ddmm(e.data), 'Apagar'); if (ok === null) { inp.value = e[c] || ''; return; } }
-      inp.disabled = true; inp.dataset.busy = '1';
-      try { await rpc('salvar_horario', { p_token: S.token, p_id: e.id, p_campo: c, p_hora: v || null }); toast((c === 'chegada' ? 'Chegada' : 'Saída') + (v ? ' salva' : ' apagada')); inp.blur(); await recarregar(true); }
-      catch (err) { toast(err.message, true); inp.value = e[c] || ''; inp.disabled = false; delete inp.dataset.busy; }
-    };
-    inp.addEventListener('change', salvar); inp.addEventListener('blur', salvar);
-  });
-  app.querySelectorAll('[data-menu]').forEach(b => b.onclick = () => editarPlantao(S.dados.escala.find(x => x.id === b.dataset.menu)));
-  if ($('#addPl')) $('#addPl').onclick = () => editarPlantao(null, rota()[1] || hojeS());
-  app.querySelectorAll('[data-ano]').forEach(b => b.onclick = () => { S.filtroAno = b.dataset.ano; render(); });
+  const on = (sel, fn) => app.querySelectorAll(sel).forEach(b => b.onclick = () => fn(b));
+  on('[data-hora]', b => modalHora(S.dados.escala.find(x => x.id === b.dataset.hora), b.dataset.c));
+  on('[data-resdia]', b => modalResDia(b.dataset.resdia, b.dataset.dia));
+  if ($('#addPl')) $('#addPl').onclick = () => modalAdicionar(rota()[1] || hojeS());
+  if ($('#copiar')) $('#copiar').onclick = () => { const dia = rota()[1] || hojeS(); acao(() => rpc('copiar_semana_anterior', { p_token: S.token, p_data: dia }), null).then(n => toast(n ? n + ' funções copiadas' : 'Nada para copiar dessa data'), () => {}); };
+  on('[data-ano]', b => { S.filtroAno = b.dataset.ano; render(); });
+  on('[data-vista]', b => { S.escalaVista = b.dataset.vista; render(); });
+  on('[data-bvista]', b => { S.bancoVista = b.dataset.bvista; if (S.bancoVista === 'rel') { S.rel = null; render(); } recarregar(); });
+  on('[data-relmes]', b => { S.relMes = addMes(S.relMes || mesIni(hojeS()), Number(b.dataset.relmes)); S.rel = null; render(); recarregar(); });
+  if ($('#xlsxRel')) $('#xlsxRel').onclick = exportarRelatorio;
   if ($('#ord')) $('#ord').onchange = e => { S.ordem = e.target.value; render(); };
   if ($('#xl')) $('#xl').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importarExcel(f); };
+  if ($('#modelo')) $('#modelo').onclick = async () => { try { const r = await fetch('modelo-escala.xlsx', { cache: 'no-store' }); entregarArquivo(await r.blob(), 'Modelo escala residentes.xlsx', 'Modelo da escala'); } catch (e) { toast('Não consegui baixar o modelo.', true); } };
+  if ($('#pdf')) $('#pdf').onclick = gerarPdf;
   if ($('#baixa')) $('#baixa').onclick = () => darBaixa(rota()[1]);
   if ($('#editRes')) $('#editRes').onclick = () => editarResidente(resById(rota()[1]));
   if ($('#addAus')) $('#addAus').onclick = () => editarAusencia(tela === 'residente' ? rota()[1] : null);
-  app.querySelectorAll('[data-delbaixa]').forEach(b => b.onclick = async () => { const m = await confirmar('Excluir esta baixa?', 'As horas voltam para o saldo. Fica registrado no histórico.', 'Excluir', true); if (m !== null) acao(() => rpc('excluir_baixa', { p_token: S.token, p_id: b.dataset.delbaixa, p_motivo: m.trim() }), 'Baixa excluída').catch(() => {}); });
-  app.querySelectorAll('[data-delaus]').forEach(b => b.onclick = async () => { if (await confirmar('Excluir férias/abono?', 'Fica registrado no histórico.', 'Excluir') !== null) acao(() => rpc('excluir_ausencia', { p_token: S.token, p_id: b.dataset.delaus }), 'Excluído').catch(() => {}); });
-  app.querySelectorAll('[data-delfer]').forEach(b => b.onclick = async () => { if (await confirmar('Excluir feriado?', '', 'Excluir') !== null) acao(() => rpc('excluir_feriado', { p_token: S.token, p_id: b.dataset.delfer }), 'Excluído').catch(() => {}); });
-  app.querySelectorAll('[data-editres]').forEach(b => b.onclick = () => editarResidente(resById(b.dataset.editres)));
-  app.querySelectorAll('[data-editchefe]').forEach(b => b.onclick = () => editarChefe((S.chefes || []).find(c => c.id === b.dataset.editchefe)));
+  on('[data-delbaixa]', async b => { const m = await confirmar('Excluir esta baixa?', 'As horas voltam para o saldo. Fica registrado no histórico.', 'Excluir', true); if (m !== null) acao(() => rpc('excluir_baixa', { p_token: S.token, p_id: b.dataset.delbaixa, p_motivo: m }), 'Baixa excluída').catch(() => {}); });
+  on('[data-delaus]', async b => { if (await confirmar('Excluir férias/abono?', 'Fica registrado no histórico.', 'Excluir') !== null) acao(() => rpc('excluir_ausencia', { p_token: S.token, p_id: b.dataset.delaus }), 'Excluído').catch(() => {}); });
+  on('[data-delfer]', async b => { if (await confirmar('Excluir feriado?', '', 'Excluir') !== null) acao(() => rpc('excluir_feriado', { p_token: S.token, p_id: b.dataset.delfer }), 'Excluído').catch(() => {}); });
+  on('[data-editres]', b => editarResidente(resById(b.dataset.editres)));
+  on('[data-editchefe]', b => editarChefe((S.chefes || []).find(c => c.id === b.dataset.editchefe)));
+  on('[data-zoom]', b => { localStorage.setItem('ponto_zoom', b.dataset.zoom); aplicarZoom(); render(); });
   if ($('#novoRes')) $('#novoRes').onclick = () => editarResidente(null);
+  if ($('#variosRes')) $('#variosRes').onclick = variosResidentes;
   if ($('#novoChefe')) $('#novoChefe').onclick = () => editarChefe(null);
   if ($('#addFer')) $('#addFer').onclick = () => modal(`<h2>Adicionar feriado</h2><label class="f">Data<input id="fd" type="date"></label><label class="f">Descrição<input id="fn" maxlength="100" placeholder="Ex.: Natal"></label><div class="row"><button class="btn sec" style="flex:1" data-fechar>Cancelar</button><button class="btn" style="flex:1" id="fs">Salvar</button></div>`,
     (el, close) => { $('#fs', el).onclick = () => acao(() => rpc('salvar_feriado', { p_token: S.token, p_data: $('#fd', el).value || null, p_descricao: $('#fn', el).value }), 'Feriado salvo').then(close, () => {}); });
@@ -700,7 +985,9 @@ function ligarEventos(app, tela) {
   if ($('#meuPin')) $('#meuPin').onclick = () => modal(`<h2>Alterar meu PIN</h2><label class="f">PIN atual<input id="pa" type="password" inputmode="numeric" maxlength="8"></label><label class="f">Novo PIN (4 a 8 números)<input id="pn" type="password" inputmode="numeric" maxlength="8"></label><div class="row"><button class="btn sec" style="flex:1" data-fechar>Cancelar</button><button class="btn" style="flex:1" id="ps">Salvar</button></div>`,
     (el, close) => { $('#ps', el).onclick = () => acao(() => rpc('alterar_meu_pin', { p_token: S.token, p_atual: $('#pa', el).value, p_novo: $('#pn', el).value }), 'PIN alterado').then(close, () => {}); });
   if ($('#sair')) $('#sair').onclick = async () => { try { await rpc('sair', { p_token: S.token }); } catch (e) {} localStorage.removeItem('ponto_token'); S.token = null; S.dados = null; S.me = null; S.precisaConfig = undefined; location.hash = '#hoje'; render(); };
-  app.querySelectorAll('[data-hacao]').forEach(b => b.onclick = () => { S.histAcao = b.dataset.hacao || null; recarregar(); });
+  on('[data-hacao]', b => { S.histAcao = b.dataset.hacao || null; recarregar(); });
+  if ($('#hper')) $('#hper').onchange = e => { S.histPer = e.target.value; S.histVal = ''; if (['dia', 'mes', 'ano'].includes(S.histPer)) render(); else recarregar(); };
+  if ($('#hval')) $('#hval').onchange = e => { S.histVal = e.target.value; recarregar(); };
   if ($('#hres')) $('#hres').onchange = e => { S.histRes = e.target.value; recarregar(); };
 }
 
