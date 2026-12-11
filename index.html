@@ -137,7 +137,7 @@ table.esp th{background:#F1F3F5}
 <div id="app"></div>
 <div id="print"></div>
 <script>
-const VERSAO = '2026-12-11 17:25';
+const VERSAO = '2026-12-11 17:35';
 const SUPABASE_URL = 'https://mdtxzjsymlirxtieiydm.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1kdHh6anN5bWxpcnh0aWVpeWRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwMDc0NjQsImV4cCI6MjExMjU4MzQ2NH0.mr8VIE1eUhDqpkj0BQIOEI9Tu3vaWxXgr2Ksxz6QdyI';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
@@ -153,6 +153,7 @@ const FUNC = {
   diurno: { n: 'Plantão diurno 12h', c: 'D', h: true, bg: '#C9DCF0', fg: '#0A3A66' },
   noturno: { n: 'Plantão noturno 12h', c: 'N', h: true, bg: '#2F3F73', fg: '#fff' },
   ambulatorio: { n: 'Ambulatório', c: 'A', h: true, bg: '#D3EFE4', fg: '#0F5A3F' },
+  mutirao: { n: 'Mutirão', c: 'M', h: true, bg: '#CCFBF1', fg: '#115E59' },
   folga: { n: 'Folga', c: 'F', h: false, bg: '#FFE3CC', fg: '#8A3A10' },
   estagio: { n: 'Estágio fora', c: 'E', h: false, bg: '#E3E6EA', fg: '#3B4450' },
   ferias: { n: 'Férias', c: 'Fé', h: false, bg: '#E6DAF7', fg: '#3F2775' },
@@ -161,14 +162,14 @@ const FUNC = {
   falta_injust: { n: 'Falta sem justificativa', c: 'FI', h: false, bg: '#FECACA', fg: '#991B1B', obs: 'Observação (opcional)', obrig: false }
 };
 const REDUZ_META = ['estagio', 'ferias', 'outros', 'falta_just'];
-const HORARIO = { plantao24: '7h às 7h', sabado24: '7h às 7h', domingo24: '7h às 7h', feriado24: '7h às 7h', diurno: '7h às 19h', noturno: '19h às 7h', ambulatorio: '7h às 17h' };
-const ORDEM_COM = ['plantao24', 'sabado24', 'domingo24', 'feriado24', 'diurno', 'noturno', 'ambulatorio'];
+const HORARIO = { plantao24: '7h às 7h', sabado24: '7h às 7h', domingo24: '7h às 7h', feriado24: '7h às 7h', diurno: '7h às 19h', noturno: '19h às 7h', ambulatorio: '7h às 17h', mutirao: '7h às 19h' };
+const ORDEM_COM = ['plantao24', 'sabado24', 'domingo24', 'feriado24', 'diurno', 'noturno', 'ambulatorio', 'mutirao'];
 const ORDEM_SEM = ['folga', 'estagio', 'ferias', 'outros', 'falta_just', 'falta_injust'];
 function funcoesDoDia(dia) {
   const w = s2d(dia).getDay(); const l = [];
   if (feriadoEm(dia)) l.push('feriado24');
   if (w === 6) l.push('sabado24'); else if (w === 0) l.push('domingo24'); else l.push('plantao24');
-  l.push('diurno', 'noturno'); if (w >= 1 && w <= 5) l.push('ambulatorio');
+  l.push('diurno', 'noturno'); if (w >= 1 && w <= 5) l.push('ambulatorio'); l.push('mutirao');
   l.push('folga', 'estagio', 'ferias', 'outros', 'falta_just', 'falta_injust'); return l;
 }
 const fnTag = t => `<span class="fn" style="background:${FUNC[t].bg};color:${FUNC[t].fg}">${FUNC[t].n}</span>`;
@@ -553,7 +554,7 @@ function telaEscala() {
     }).join('') + '</tr>').join('')).join('');
     corpo = `<div class="chips">${['Todos', 'R1', 'R2', 'R3'].map(a => `<button class="chip ${S.filtroAno === a ? 'on' : ''}" data-ano="${a}">${a}</button>`).join('')}</div>
       <div class="card" style="padding:0;overflow:hidden"><div class="scroll scroll-mapa" style="overflow:auto;max-height:70vh"><table class="mapa"><thead>${head}</thead><tbody>${body || `<tr><td class="nmcol">Nenhum residente</td></tr>`}</tbody></table></div></div>
-      <div class="legend">${['plantao24', 'diurno', 'noturno', 'ambulatorio', 'folga', 'estagio', 'ferias', 'outros', 'falta_just', 'falta_injust'].map(t => `<span><i style="background:${FUNC[t].bg};width:auto;padding:0 3px;color:${FUNC[t].fg};font-style:normal;font-size:10px;font-weight:700;height:auto">${FUNC[t].c}</i>${FUNC[t].n}</span>`).join('')}<span><i style="box-shadow:inset 0 0 0 2px #E8833A"></i>pendente</span><span><b style="color:#E8833A">·</b> sem função</span></div>
+      <div class="legend">${['plantao24', 'diurno', 'noturno', 'ambulatorio', 'mutirao', 'folga', 'estagio', 'ferias', 'outros', 'falta_just', 'falta_injust'].map(t => `<span><i style="background:${FUNC[t].bg};width:auto;padding:0 3px;color:${FUNC[t].fg};font-style:normal;font-size:10px;font-weight:700;height:auto">${FUNC[t].c}</i>${FUNC[t].n}</span>`).join('')}<span><i style="box-shadow:inset 0 0 0 2px #E8833A"></i>pendente</span><span><b style="color:#E8833A">·</b> sem função</span></div>
       <span class="sub" style="font-size:12px">Arraste para o lado para ver o mês inteiro. Toque numa célula para definir a função ou lançar horários; toque no dia (topo) para abrir o dia.</span>`;
   }
   // panorama
@@ -596,7 +597,7 @@ function normTipo(t) {
   if (t.includes('sab')) return 'sabado24'; if (t.includes('dom')) return 'domingo24';
   if (t.includes('feriado')) return 'feriado24'; if (t.includes('ferias')) return 'ferias';
   if (t.includes('sem just') || t.includes('injust')) return 'falta_injust'; if (t.includes('falta')) return 'falta_just'; if (t.includes('outro') || t.includes('atest') || t.includes('doen')) return 'outros';
-  if (t.includes('ambul')) return 'ambulatorio'; if (t.includes('folga')) return 'folga'; if (t.includes('estag')) return 'estagio';
+  if (t.includes('ambul')) return 'ambulatorio'; if (t.includes('mutir') || t.includes('multir')) return 'mutirao'; if (t.includes('folga')) return 'folga'; if (t.includes('estag')) return 'estagio';
   if (t.includes('24') || t.includes('plant')) return 'plantao24';
   return null;
 }
