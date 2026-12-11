@@ -2,6 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E5FA8">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -135,6 +137,7 @@ table.esp th{background:#F1F3F5}
 <div id="app"></div>
 <div id="print"></div>
 <script>
+const VERSAO = '2026-12-11 17:25';
 const SUPABASE_URL = 'https://mdtxzjsymlirxtieiydm.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1kdHh6anN5bWxpcnh0aWVpeWRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwMDc0NjQsImV4cCI6MjExMjU4MzQ2NH0.mr8VIE1eUhDqpkj0BQIOEI9Tu3vaWxXgr2Ksxz6QdyI';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
@@ -357,6 +360,7 @@ function telaLogin(app) {
     <label class="f">PIN (4 a 8 números)<input id="lp" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8"></label>
     ${cfg ? '<label class="f">Repita o PIN<input id="lp2" type="password" inputmode="numeric" maxlength="8"></label>' : ''}
     <button class="btn" id="lb">${cfg ? 'Criar administrador e entrar' : 'Entrar'}</button>
+    <div class="sub" style="text-align:center;font-size:11px">versão ${VERSAO}</div>
   </div>`;
   const go = async () => {
     const n = $('#ln').value.trim(), p = $('#lp').value.trim();
@@ -931,7 +935,7 @@ function telaAjustes() {
     <div class="card" style="display:flex;flex-direction:column;gap:8px"><span class="sub" style="font-size:13px">Em março: R1 vira R2, R2 vira R3 e os R3 ficam como formados (inativos). O histórico é mantido.</span><button class="btn sec" id="virada">Fazer a virada de ano</button></div>` : ''}
     <h3>Minha conta</h3>
     <div class="list"><a class="li" href="javascript:void 0" id="meuPin"><span>Alterar meu PIN</span><span class="sub">›</span></a><a class="li" href="javascript:void 0" id="sair" style="color:#A63F0C"><span>Sair</span></a></div>
-    <div class="sub" style="text-align:center;font-size:11px;padding:10px">Controle de carga horária · residentes</div>
+    <div class="sub" style="text-align:center;font-size:11px;padding:10px">Controle de carga horária · residentes · versão ${VERSAO}</div>
   </div>`;
 }
 function editarChefe(c) {
@@ -1023,6 +1027,17 @@ function checarInatividade() { if (!S.token) return; const u = Number(sessionSto
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checarInatividade(); });
 setInterval(checarInatividade, 30000);
 checarInatividade(); marcarAtividade();
+
+// ===== atualização automática =====
+async function checarVersao() {
+  try {
+    const r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' });
+    const t = await r.text(); const m = t.match(/const VERSAO = '([^']+)'/);
+    if (m && m[1] !== VERSAO) location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]) + '#escala');
+  } catch (e) {}
+}
+checarVersao();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checarVersao(); });
 
 // ===== início =====
 localStorage.removeItem('ponto_token');
