@@ -139,7 +139,7 @@ const SUPABASE_URL = 'https://mdtxzjsymlirxtieiydm.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1kdHh6anN5bWxpcnh0aWVpeWRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwMDc0NjQsImV4cCI6MjExMjU4MzQ2NH0.mr8VIE1eUhDqpkj0BQIOEI9Tu3vaWxXgr2Ksxz6QdyI';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
 
-const S = { token: localStorage.getItem('ponto_token'), me: null, dados: null, faixa: null, versao: null, live: false, filtroAno: 'Todos', ordem: 'debito', histAcao: null, histRes: '', histPer: 'tudo', histVal: '', escalaVista: 'cal', bancoVista: 'saldo', rel: null };
+const S = { token: sessionStorage.getItem('ponto_token'), me: null, dados: null, faixa: null, versao: null, live: false, filtroAno: 'Todos', ordem: 'debito', histAcao: null, histRes: '', histPer: 'tudo', histVal: '', escalaVista: 'cal', bancoVista: 'saldo', rel: null };
 
 // ===== funções do dia =====
 const FUNC = {
@@ -199,7 +199,7 @@ async function rpc(fn, args = {}) {
   const { data, error } = await sb.rpc(fn, args);
   if (error) {
     const msg = (error.message || 'Erro de conexão.');
-    if (msg.startsWith('SESSAO')) { localStorage.removeItem('ponto_token'); S.token = null; S.me = null; S.dados = null; render(); }
+    if (msg.startsWith('SESSAO')) { sessionStorage.removeItem('ponto_token'); S.token = null; S.me = null; S.dados = null; render(); }
     throw new Error(msg.replace(/^SESSAO: /, ''));
   }
   return data;
@@ -323,11 +323,12 @@ const ICON = {
   escala: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   banco: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
   historico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 8v4l3 2"/></svg>',
+  sair: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg>',
   ajustes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>'
 };
 function navBar(at) {
   const it = [['escala', 'Escala'], ['hoje', 'Dia'], ['banco', 'Banco'], ['historico', 'Histórico'], ['ajustes', 'Ajustes']];
-  return '<nav class="bar"><div>' + it.map(([k, n]) => `<a href="#${k}" class="${at === k ? 'on' : ''}">${ICON[k]}${n}</a>`).join('') + '</div></nav>';
+  return '<nav class="bar"><div style="grid-template-columns:repeat(6,minmax(0,1fr))">' + it.map(([k, n]) => `<a href="#${k}" class="${at === k ? 'on' : ''}">${ICON[k]}${n}</a>`).join('') + `<a href="javascript:void 0" data-sair style="color:#A63F0C">${ICON.sair}Sair</a></div></nav>`;
 }
 
 // ===== render =====
@@ -363,7 +364,7 @@ function telaLogin(app) {
     $('#lb').disabled = true;
     try {
       const r = await rpc(cfg ? 'configurar_admin' : 'entrar', { p_nome: n, p_pin: p });
-      S.token = r.token; S.me = r.chefe; localStorage.setItem('ponto_token', r.token); S.precisaConfig = false;
+      S.token = r.token; S.me = r.chefe; sessionStorage.setItem('ponto_token', r.token); S.precisaConfig = false;
       ligarTempoReal(); recarregar();
     } catch (e) { toast(e.message, true); $('#lb').disabled = false; }
   };
@@ -997,7 +998,8 @@ function ligarEventos(app, tela) {
   if ($('#virada')) $('#virada').onclick = async () => { if (await confirmar('Fazer a virada de ano?', 'R1 → R2, R2 → R3 e R3 → formados (inativos). Confira antes: não há como desfazer automaticamente.', 'Fazer a virada') !== null) acao(() => rpc('virada_ano', { p_token: S.token }), 'Virada feita').catch(() => {}); };
   if ($('#meuPin')) $('#meuPin').onclick = () => modal(`<h2>Alterar meu PIN</h2><label class="f">PIN atual<input id="pa" type="password" inputmode="numeric" maxlength="8"></label><label class="f">Novo PIN (4 a 8 números)<input id="pn" type="password" inputmode="numeric" maxlength="8"></label><div class="row"><button class="btn sec" style="flex:1" data-fechar>Cancelar</button><button class="btn" style="flex:1" id="ps">Salvar</button></div>`,
     (el, close) => { $('#ps', el).onclick = () => acao(() => rpc('alterar_meu_pin', { p_token: S.token, p_atual: $('#pa', el).value, p_novo: $('#pn', el).value }), 'PIN alterado').then(close, () => {}); });
-  if ($('#sair')) $('#sair').onclick = async () => { try { await rpc('sair', { p_token: S.token }); } catch (e) {} localStorage.removeItem('ponto_token'); S.token = null; S.dados = null; S.me = null; S.precisaConfig = undefined; location.hash = '#escala'; render(); };
+  const sair = async () => { if (await confirmar('Sair do app?', 'Para entrar de novo será preciso o nome e o PIN.', 'Sair') === null) return; try { await rpc('sair', { p_token: S.token }); } catch (e) {} sessionStorage.removeItem('ponto_token'); S.token = null; S.dados = null; S.me = null; S.precisaConfig = undefined; history.replaceState(null, '', location.pathname + '#escala'); render(); };
+  if ($('#sair')) $('#sair').onclick = sair; on('[data-sair]', sair);
   on('[data-hacao]', b => { S.histAcao = b.dataset.hacao || null; recarregar(); });
   if ($('#hper')) $('#hper').onchange = e => { S.histPer = e.target.value; S.histVal = ''; if (['dia', 'mes', 'ano'].includes(S.histPer)) render(); else recarregar(); };
   if ($('#hval')) $('#hval').onchange = e => { S.histVal = e.target.value; recarregar(); };
@@ -1005,6 +1007,8 @@ function ligarEventos(app, tela) {
 }
 
 // ===== início =====
+localStorage.removeItem('ponto_token');
+history.replaceState(null, '', location.pathname + '#escala');
 if (S.token) ligarTempoReal();
 render();
 </script>
