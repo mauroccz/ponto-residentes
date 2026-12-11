@@ -364,7 +364,7 @@ function telaLogin(app) {
     $('#lb').disabled = true;
     try {
       const r = await rpc(cfg ? 'configurar_admin' : 'entrar', { p_nome: n, p_pin: p });
-      S.token = r.token; S.me = r.chefe; sessionStorage.setItem('ponto_token', r.token); S.precisaConfig = false;
+      S.token = r.token; S.me = r.chefe; sessionStorage.setItem('ponto_token', r.token); marcarAtividade(); S.precisaConfig = false;
       ligarTempoReal(); recarregar();
     } catch (e) { toast(e.message, true); $('#lb').disabled = false; }
   };
@@ -1005,6 +1005,24 @@ function ligarEventos(app, tela) {
   if ($('#hval')) $('#hval').onchange = e => { S.histVal = e.target.value; recarregar(); };
   if ($('#hres')) $('#hres').onchange = e => { S.histRes = e.target.value; recarregar(); };
 }
+
+// ===== bloqueio por inatividade (10 min) =====
+const LIMITE_INATIVO = 10 * 60 * 1000;
+function marcarAtividade() { if (S.token) sessionStorage.setItem('ponto_ativo', String(Date.now())); }
+function bloquear() {
+  const t = S.token; if (!t) return;
+  sb.rpc('sair', { p_token: t }).then(() => {}, () => {});
+  sessionStorage.removeItem('ponto_token'); sessionStorage.removeItem('ponto_ativo');
+  S.token = null; S.dados = null; S.me = null; S.precisaConfig = undefined;
+  document.querySelectorAll('.ov').forEach(o => o.remove());
+  history.replaceState(null, '', location.pathname + '#escala');
+  render().then(() => toast('Sessão bloqueada após 10 minutos sem uso. Entre novamente.'));
+}
+function checarInatividade() { if (!S.token) return; const u = Number(sessionStorage.getItem('ponto_ativo') || 0); if (u && Date.now() - u > LIMITE_INATIVO) bloquear(); }
+['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => window.addEventListener(ev, () => { checarInatividade(); marcarAtividade(); }, { passive: true, capture: true }));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checarInatividade(); });
+setInterval(checarInatividade, 30000);
+checarInatividade(); marcarAtividade();
 
 // ===== início =====
 localStorage.removeItem('ponto_token');
