@@ -152,17 +152,21 @@ const FUNC = {
   ambulatorio: { n: 'Ambulatório', c: 'A', h: true, bg: '#D3EFE4', fg: '#0F5A3F' },
   folga: { n: 'Folga', c: 'F', h: false, bg: '#FFE3CC', fg: '#8A3A10' },
   estagio: { n: 'Estágio fora', c: 'E', h: false, bg: '#E3E6EA', fg: '#3B4450' },
-  ferias: { n: 'Férias', c: 'Fé', h: false, bg: '#E6DAF7', fg: '#3F2775' }
+  ferias: { n: 'Férias', c: 'Fé', h: false, bg: '#E6DAF7', fg: '#3F2775' },
+  outros: { n: 'Outros (atestado, doença…)', c: 'O', h: false, bg: '#FCE7F3', fg: '#86198F', obs: 'Qual o motivo? (ex.: atestado médico, doente)', obrig: true },
+  falta_just: { n: 'Falta justificada', c: 'FJ', h: false, bg: '#FEF3C7', fg: '#854D0E', obs: 'Qual a justificativa?', obrig: true },
+  falta_injust: { n: 'Falta sem justificativa', c: 'FI', h: false, bg: '#FECACA', fg: '#991B1B', obs: 'Observação (opcional)', obrig: false }
 };
+const REDUZ_META = ['estagio', 'ferias', 'outros', 'falta_just'];
 const HORARIO = { plantao24: '7h às 7h', sabado24: '7h às 7h', domingo24: '7h às 7h', feriado24: '7h às 7h', diurno: '7h às 19h', noturno: '19h às 7h', ambulatorio: '7h às 17h' };
 const ORDEM_COM = ['plantao24', 'sabado24', 'domingo24', 'feriado24', 'diurno', 'noturno', 'ambulatorio'];
-const ORDEM_SEM = ['folga', 'estagio', 'ferias'];
+const ORDEM_SEM = ['folga', 'estagio', 'ferias', 'outros', 'falta_just', 'falta_injust'];
 function funcoesDoDia(dia) {
   const w = s2d(dia).getDay(); const l = [];
   if (feriadoEm(dia)) l.push('feriado24');
   if (w === 6) l.push('sabado24'); else if (w === 0) l.push('domingo24'); else l.push('plantao24');
   l.push('diurno', 'noturno'); if (w >= 1 && w <= 5) l.push('ambulatorio');
-  l.push('folga', 'estagio', 'ferias'); return l;
+  l.push('folga', 'estagio', 'ferias', 'outros', 'falta_just', 'falta_injust'); return l;
 }
 const fnTag = t => `<span class="fn" style="background:${FUNC[t].bg};color:${FUNC[t].fg}">${FUNC[t].n}</span>`;
 const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
@@ -311,7 +315,7 @@ function ligarTempoReal() {
 const liveHtml = () => `<span id="live" class="live ${S.live ? '' : 'off'}"><i></i>${S.live ? 'Ao vivo' : 'Conectando'}</span>`;
 
 // ===== rotas =====
-function rota() { return (location.hash.replace(/^#\/?/, '') || 'hoje').split('/'); }
+function rota() { return (location.hash.replace(/^#\/?/, '') || 'escala').split('/'); }
 window.addEventListener('hashchange', () => { S._manterScroll = false; const [de, ate] = faixaRota(); if (S.faixa !== de + '|' + ate || ['residente', 'historico', 'ajustes', 'espelho', 'banco'].includes(rota()[0])) recarregar(); else render(); window.scrollTo(0, 0); });
 
 const ICON = {
@@ -322,7 +326,7 @@ const ICON = {
   ajustes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>'
 };
 function navBar(at) {
-  const it = [['hoje', 'Dia'], ['escala', 'Escala'], ['banco', 'Banco'], ['historico', 'Histórico'], ['ajustes', 'Ajustes']];
+  const it = [['escala', 'Escala'], ['hoje', 'Dia'], ['banco', 'Banco'], ['historico', 'Histórico'], ['ajustes', 'Ajustes']];
   return '<nav class="bar"><div>' + it.map(([k, n]) => `<a href="#${k}" class="${at === k ? 'on' : ''}">${ICON[k]}${n}</a>`).join('') + '</div></nav>';
 }
 
@@ -335,7 +339,7 @@ async function render() {
   }
   if (!S.dados) { app.innerHTML = '<div class="empty" style="padding-top:120px"><span class="spin"></span></div>'; return recarregar(); }
   const [tela] = rota();
-  const fn = { hoje: telaDia, escala: telaEscala, banco: telaBanco, residente: telaResidente, historico: telaHistorico, ajustes: telaAjustes, espelho: telaEspelho }[tela] || telaDia;
+  const fn = { hoje: telaDia, escala: telaEscala, banco: telaBanco, residente: telaResidente, historico: telaHistorico, ajustes: telaAjustes, espelho: telaEspelho }[tela] || telaEscala;
   const y = window.scrollY; const sx = $('.scroll-mapa') ? $('.scroll-mapa').scrollLeft : 0;
   app.innerHTML = fn() + navBar(tela === 'residente' || tela === 'espelho' ? 'banco' : tela);
   ligarEventos(app, tela);
@@ -418,7 +422,7 @@ function telaDia() {
     const extra = t === 'ferias' ? aus : [];
     const todos = [...l, ...extra]; if (!todos.length) return '';
     return `<div class="card" style="display:flex;flex-direction:column;gap:8px"><div class="between">${fnTag(t)}<span class="sub" style="font-size:12px">${todos.length} · sem horário</span></div>
-      <div class="nmchips">${todos.map(r => `<button class="nmchip" data-resdia="${r.id}" data-dia="${dia}">${esc(r.nome)} <span class="tag">${r.ano}</span></button>`).join('')}</div></div>`;
+      <div class="nmchips">${todos.map(r => { const o = doDiaRes(r.id, dia).find(e => e.tipo === t)?.obs; return `<button class="nmchip" data-resdia="${r.id}" data-dia="${dia}">${esc(r.nome)} <span class="tag">${r.ano}</span>${o ? ` <span class="sub" style="font-size:12px">· ${esc(o)}</span>` : ''}</button>`; }).join('')}</div></div>`;
   }).join('');
   return `<div class="top">
     <div class="between" style="align-items:flex-start">
@@ -465,7 +469,7 @@ function modalResDia(rid, dia) {
     const [st, cls] = statusReg(e);
     return `<div class="card" style="display:flex;flex-direction:column;gap:10px">
       <div class="between">${fnTag(e.tipo)}<div class="row"><button class="btn sec sm" data-trocar="${e.id}">Mudar função</button><button class="btn dan sm" data-remover="${e.id}" aria-label="Remover">Remover</button></div></div>
-      ${e.com_horario ? `<div class="row">${botoesHora(e)}<span class="pill ${cls}" style="margin-left:auto">${st}</span></div>` : '<div class="sub" style="font-size:12px">Sem horário de entrada e saída.</div>'}
+      ${e.com_horario ? `<div class="row">${botoesHora(e)}<span class="pill ${cls}" style="margin-left:auto">${st}</span></div>` : `<div class="sub" style="font-size:12px">Sem horário de entrada e saída.${e.obs ? ' <b style="color:var(--tx)">' + esc(e.obs) + '</b>' : ''}</div>`}
     </div>`;
   }).join('');
   modal(`<div class="between"><h2>${esc(r.nome)} <span class="tag">${r.ano}</span></h2><button class="icon" data-fechar aria-label="Fechar">×</button></div>
@@ -474,14 +478,14 @@ function modalResDia(rid, dia) {
     ${regs.length ? '<button class="btn dash" id="outra">+ Adicionar outra função neste dia</button><div id="gradeOutra"></div>' : '<b style="font-size:14px">Escolha a função do dia</b>' + gradeFuncoes(dia)}
     <a class="btn sec" style="display:flex;align-items:center;justify-content:center" href="#residente/${rid}/${mesIni(dia)}" data-fechar>Ver banco de horas de ${esc(r.nome.split(' ')[0])}</a>`,
     (el, close) => {
-      const criar = t => acao(() => rpc('salvar_plantao', { p_token: S.token, p_id: null, p_data: dia, p_tipo: t, p_residente: rid, p_obs: null }), FUNC[t].n + ' definido').then(() => { close(); modalResDia(rid, dia); }, () => {});
+      const criar = t => pedirObs(t, null, obs => acao(() => rpc('salvar_plantao', { p_token: S.token, p_id: null, p_data: dia, p_tipo: t, p_residente: rid, p_obs: obs }), FUNC[t].n + ' definido').then(() => { close(); modalResDia(rid, dia); }, () => {}));
       el.querySelectorAll('[data-fsel]').forEach(b => b.onclick = () => criar(b.dataset.fsel));
       if ($('#outra', el)) $('#outra', el).onclick = () => { $('#gradeOutra', el).innerHTML = gradeFuncoes(dia); el.querySelectorAll('#gradeOutra [data-fsel]').forEach(b => b.onclick = () => criar(b.dataset.fsel)); $('#outra', el).remove(); };
       el.querySelectorAll('[data-hora]').forEach(b => b.onclick = () => { const e = S.dados.escala.find(x => x.id === b.dataset.hora); close(); modalHora(e, b.dataset.c); });
       el.querySelectorAll('[data-trocar]').forEach(b => b.onclick = () => {
         const e = S.dados.escala.find(x => x.id === b.dataset.trocar);
         b.closest('.card').insertAdjacentHTML('beforeend', gradeFuncoes(dia, e.tipo));
-        b.closest('.card').querySelectorAll('[data-fsel]').forEach(f => f.onclick = () => acao(() => rpc('salvar_plantao', { p_token: S.token, p_id: e.id, p_data: dia, p_tipo: f.dataset.fsel, p_residente: rid, p_obs: e.obs }), 'Função alterada').then(() => { close(); modalResDia(rid, dia); }, () => {}));
+        b.closest('.card').querySelectorAll('[data-fsel]').forEach(f => f.onclick = () => pedirObs(f.dataset.fsel, e.obs, obs => acao(() => rpc('salvar_plantao', { p_token: S.token, p_id: e.id, p_data: dia, p_tipo: f.dataset.fsel, p_residente: rid, p_obs: obs }), 'Função alterada').then(() => { close(); modalResDia(rid, dia); }, () => {})));
         b.remove();
       });
       el.querySelectorAll('[data-remover]').forEach(b => b.onclick = async () => {
@@ -490,6 +494,12 @@ function modalResDia(rid, dia) {
         if (m !== null) acao(() => rpc('excluir_plantao', { p_token: S.token, p_id: e.id, p_motivo: m }), 'Removido').catch(() => {});
       });
     });
+}
+function pedirObs(t, atual, seguir) {
+  const f = FUNC[t]; if (!f.obs) return seguir(f.h ? atual : null);
+  modal(`<h2>${esc(f.n)}</h2><label class="f">${esc(f.obs)}<textarea id="ob" maxlength="200">${esc(atual || '')}</textarea></label>
+    <div class="row"><button class="btn sec" style="flex:1" data-fechar>Cancelar</button><button class="btn" style="flex:1" id="oc">Confirmar</button></div>`,
+    (el, close) => { setTimeout(() => $('#ob', el).focus(), 50); $('#oc', el).onclick = () => { const v = $('#ob', el).value.trim(); if (f.obrig && v.length < 3) return toast('Escreva o motivo.', true); close(); seguir(v || null); }; });
 }
 function modalAdicionar(dia) {
   modal(`<h2>Adicionar residente</h2><div class="sub">${DIAS[s2d(dia).getDay()]}, ${ddmmyy(dia)}</div>
@@ -500,7 +510,7 @@ function modalAdicionar(dia) {
       ligarSelectResidente($('#mr', el));
       el.querySelectorAll('[data-fsel]').forEach(b => b.onclick = () => {
         const rid = $('#mr', el).value; if (!rid || rid === '__novo') return toast('Escolha o residente primeiro.', true);
-        acao(() => rpc('salvar_plantao', { p_token: S.token, p_id: null, p_data: dia, p_tipo: b.dataset.fsel, p_residente: rid, p_obs: null }), 'Adicionado').then(close, () => {});
+        pedirObs(b.dataset.fsel, null, obs => acao(() => rpc('salvar_plantao', { p_token: S.token, p_id: null, p_data: dia, p_tipo: b.dataset.fsel, p_residente: rid, p_obs: obs }), 'Adicionado').then(close, () => {}));
       });
     });
 }
@@ -538,14 +548,14 @@ function telaEscala() {
     }).join('') + '</tr>').join('')).join('');
     corpo = `<div class="chips">${['Todos', 'R1', 'R2', 'R3'].map(a => `<button class="chip ${S.filtroAno === a ? 'on' : ''}" data-ano="${a}">${a}</button>`).join('')}</div>
       <div class="card" style="padding:0;overflow:hidden"><div class="scroll scroll-mapa" style="overflow:auto;max-height:70vh"><table class="mapa"><thead>${head}</thead><tbody>${body || `<tr><td class="nmcol">Nenhum residente</td></tr>`}</tbody></table></div></div>
-      <div class="legend">${['plantao24', 'diurno', 'noturno', 'ambulatorio', 'folga', 'estagio', 'ferias'].map(t => `<span><i style="background:${FUNC[t].bg};width:auto;padding:0 3px;color:${FUNC[t].fg};font-style:normal;font-size:10px;font-weight:700;height:auto">${FUNC[t].c}</i>${FUNC[t].n}</span>`).join('')}<span><i style="box-shadow:inset 0 0 0 2px #E8833A"></i>pendente</span><span><b style="color:#E8833A">·</b> sem função</span></div>
+      <div class="legend">${['plantao24', 'diurno', 'noturno', 'ambulatorio', 'folga', 'estagio', 'ferias', 'outros', 'falta_just', 'falta_injust'].map(t => `<span><i style="background:${FUNC[t].bg};width:auto;padding:0 3px;color:${FUNC[t].fg};font-style:normal;font-size:10px;font-weight:700;height:auto">${FUNC[t].c}</i>${FUNC[t].n}</span>`).join('')}<span><i style="box-shadow:inset 0 0 0 2px #E8833A"></i>pendente</span><span><b style="color:#E8833A">·</b> sem função</span></div>
       <span class="sub" style="font-size:12px">Arraste para o lado para ver o mês inteiro. Toque numa célula para definir a função ou lançar horários; toque no dia (topo) para abrir o dia.</span>`;
   }
   // panorama
   const metaSem = S.dados.meta_semanal_horas * 60;
   const lin = ativos().filter(r => S.filtroAno === 'Todos' || r.ano === S.filtroAno).map(r => {
     let diasMeta = 0;
-    dias.forEach(s => { if (s >= r.inicio_controle && !ausenciaEm(r.id, s) && !doDiaRes(r.id, s).some(e => e.tipo === 'estagio' || e.tipo === 'ferias')) diasMeta++; });
+    dias.forEach(s => { if (s >= r.inicio_controle && !ausenciaEm(r.id, s) && !doDiaRes(r.id, s).some(e => REDUZ_META.includes(e.tipo))) diasMeta++; });
     const meta = metaSem * diasMeta / 7;
     const meus = S.dados.escala.filter(e => e.residente_id === r.id);
     const prev = meus.reduce((a, e) => a + (e.com_horario ? e.prev_min : 0), 0);
@@ -569,10 +579,6 @@ function telaEscala() {
   </div>
   <div class="main">
     ${corpo}
-    <div class="card" style="border:1.5px dashed #9AA4AF;background:#FAFBFC;display:flex;flex-direction:column;gap:10px">
-      <div><div style="font-weight:600;font-size:14px">Importar escala do Excel (opcional)</div><div class="sub" style="font-size:12px">Uma linha por residente e dia: Data, Função, Residente, Ano.</div></div>
-      <div class="row"><label class="btn" style="flex:1;display:flex;align-items:center;justify-content:center">Enviar planilha<input type="file" id="xl" accept=".xlsx,.xls,.csv" hidden></label><button class="btn sec" style="flex:1" id="modelo">Baixar modelo</button></div>
-    </div>
     <div class="between" style="padding:4px 4px 0"><h2 style="margin:0">Panorama do mês</h2><span class="sub" style="font-size:12px">meta ${S.dados.meta_semanal_horas}h/semana</span></div>
     ${S.escalaVista === 'cal' ? `<div class="chips">${['Todos', 'R1', 'R2', 'R3'].map(a => `<button class="chip ${S.filtroAno === a ? 'on' : ''}" data-ano="${a}">${a}</button>`).join('')}</div>` : ''}
     <div class="list">${lista || '<div class="empty">Nenhum residente cadastrado.</div>'}</div>
@@ -584,6 +590,7 @@ function normTipo(t) {
   if (t.includes('diur')) return 'diurno'; if (t.includes('notur')) return 'noturno';
   if (t.includes('sab')) return 'sabado24'; if (t.includes('dom')) return 'domingo24';
   if (t.includes('feriado')) return 'feriado24'; if (t.includes('ferias')) return 'ferias';
+  if (t.includes('sem just') || t.includes('injust')) return 'falta_injust'; if (t.includes('falta')) return 'falta_just'; if (t.includes('outro') || t.includes('atest') || t.includes('doen')) return 'outros';
   if (t.includes('ambul')) return 'ambulatorio'; if (t.includes('folga')) return 'folga'; if (t.includes('estag')) return 'estagio';
   if (t.includes('24') || t.includes('plant')) return 'plantao24';
   return null;
@@ -663,7 +670,7 @@ function telaBanco() {
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end"><span class="${clsMin(x.s)}" style="font-size:18px;font-weight:700">${fmtMin(x.s)}</span><span class="sub" style="font-size:11px">${x.s < -30 ? 'devendo' : x.s > 30 ? 'crédito' : 'em dia'}</span></div>
     </a>`).join('') || '<div class="empty">Nenhum residente cadastrado.</div>'}
-    <div class="sub" style="font-size:12px;padding:4px">Horário não lançado conta como 0h até alguém lançar. Folga não reduz a meta; férias e estágio fora reduzem.</div>
+    <div class="sub" style="font-size:12px;padding:4px">Horário não lançado conta como 0h até alguém lançar. Folga e falta sem justificativa não reduzem a meta; férias, estágio fora, outros (atestado) e falta justificada reduzem.</div>
   </div>`;
 }
 function relCalc(m) {
@@ -759,12 +766,12 @@ function telaResidente() {
     <div class="card" style="display:flex;flex-direction:column;gap:8px">
       <div class="between"><div class="row" style="font-weight:600;font-size:14px"><a class="icon" aria-label="Mês anterior" href="#residente/${rid}/${addMes(ini, -1)}">‹</a><span style="min-width:116px;text-align:center">${nomeMes(ini)}</span><a class="icon" aria-label="Próximo mês" href="#residente/${rid}/${addMes(ini, 1)}">›</a></div><span class="sub" style="font-size:12px">${fmtMin(realMes, false)} · ${folgasMes} folga${folgasMes === 1 ? '' : 's'}</span></div>
       <div class="cal">${['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map(x => `<div class="h">${x}</div>`).join('')}${cells}</div>
-      <div class="legend"><span><i style="background:#0E5FA8"></i>Fez a mais</span><span><i style="background:#C9DCF0"></i>Cumpriu</span><span><i style="background:#E8833A"></i>Saiu cedo</span><span><i style="background:#FBD7BE"></i>Pendente</span><span><i style="background:#fff;border:1px solid #9DBEDF"></i>A lançar</span><span><i style="background:${FUNC.folga.bg}"></i>Folga</span><span><i style="background:${FUNC.ferias.bg}"></i>Férias</span><span><i style="background:${FUNC.estagio.bg}"></i>Estágio</span></div>
+      <div class="legend"><span><i style="background:#0E5FA8"></i>Fez a mais</span><span><i style="background:#C9DCF0"></i>Cumpriu</span><span><i style="background:#E8833A"></i>Saiu cedo</span><span><i style="background:#FBD7BE"></i>Pendente</span><span><i style="background:#fff;border:1px solid #9DBEDF"></i>A lançar</span><span><i style="background:${FUNC.folga.bg}"></i>Folga</span><span><i style="background:${FUNC.ferias.bg}"></i>Férias</span><span><i style="background:${FUNC.estagio.bg}"></i>Estágio</span><span><i style="background:${FUNC.outros.bg}"></i>Outros</span><span><i style="background:${FUNC.falta_just.bg}"></i>Falta just.</span><span><i style="background:${FUNC.falta_injust.bg}"></i>Falta s/ just.</span></div>
       <span class="sub" style="font-size:12px">Toque num dia para definir a função e lançar os horários.</span>
     </div>
     <div class="card"><div class="between"><span style="font-size:14px">Semana atual</span><b>${fmtMin(res.semana_real_min, false)} de ${fmtMin(res.semana_meta_min, false)}</b></div>${res.pendentes ? `<div class="sub" style="font-size:12px;color:#A63F0C;margin-top:4px">${res.pendentes} horário(s) pendente(s) no total</div>` : ''}</div>
     <h2>Dia a dia no mês</h2>
-    <div class="list">${meus.map(e => `<button class="li" style="width:100%;border-left:0;border-right:0;border-top:0;background:#fff;text-align:left;cursor:pointer" data-resdia="${rid}" data-dia="${e.data}"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600;font-size:14px">${DIAS[s2d(e.data).getDay()].slice(0, 3)} ${ddmm(e.data)} · ${FUNC[e.tipo].n}</span>${e.com_horario ? `<span class="sub" style="font-size:12px">${e.chegada || '--:--'} – ${e.saida || '--:--'}${e.saida_por ? ' · ' + esc(e.saida_por) : e.chegada_por ? ' · ' + esc(e.chegada_por) : ''}</span>` : ''}</div><span style="font-weight:700;font-size:13px" class="${e.minutos == null ? '' : clsMin(e.minutos - e.prev_min)}">${!e.com_horario ? '' : e.minutos == null ? (e.pendente ? '<span class="pill p-or">pendente</span>' : '<span class="pill p-gy">a lançar</span>') : fmtMin(e.minutos, false)}</span></button>`).join('') || '<div class="empty">Nada registrado neste mês.</div>'}</div>
+    <div class="list">${meus.map(e => `<button class="li" style="width:100%;border-left:0;border-right:0;border-top:0;background:#fff;text-align:left;cursor:pointer" data-resdia="${rid}" data-dia="${e.data}"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600;font-size:14px">${DIAS[s2d(e.data).getDay()].slice(0, 3)} ${ddmm(e.data)} · ${FUNC[e.tipo].n}</span>${!e.com_horario && e.obs ? `<span class="sub" style="font-size:12px">${esc(e.obs)}</span>` : ''}${e.com_horario ? `<span class="sub" style="font-size:12px">${e.chegada || '--:--'} – ${e.saida || '--:--'}${e.saida_por ? ' · ' + esc(e.saida_por) : e.chegada_por ? ' · ' + esc(e.chegada_por) : ''}</span>` : ''}</div><span style="font-weight:700;font-size:13px" class="${e.minutos == null ? '' : clsMin(e.minutos - e.prev_min)}">${!e.com_horario ? '' : e.minutos == null ? (e.pendente ? '<span class="pill p-or">pendente</span>' : '<span class="pill p-gy">a lançar</span>') : fmtMin(e.minutos, false)}</span></button>`).join('') || '<div class="empty">Nada registrado neste mês.</div>'}</div>
     <h2>Semanas</h2>
     <div class="list">${semanas.map(w => `<div class="li"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600">${ddmm(w.semana)} a ${ddmm(addD(w.semana, 6))}${w.semana === segunda(hojeS()) ? ' <span class="pill p-gr">atual</span>' : ''}</span><span class="sub" style="font-size:12px">${fmtMin(w.realizado, false)} de ${fmtMin(w.meta, false)}${w.folgas ? ' · ' + w.folgas + ' folga' + (w.folgas > 1 ? 's' : '') : ''}${w.pendentes ? ' · ' + w.pendentes + ' pendente(s)' : ''}</span></div><b class="${clsMin(w.realizado - w.meta)}">${fmtMin(w.realizado - w.meta)}</b></div>`).join('') || '<div class="empty">—</div>'}</div>
     <h2>Baixas no banco de horas</h2>
@@ -821,7 +828,7 @@ function htmlEspelho(rid, ini) {
       <div><div style="font-size:18px;font-weight:700">Espelho de carga horária</div><div style="font-size:12px">Residência médica · ${esc(nomeMes(ini))}</div></div>
       <div style="text-align:right"><div style="font-size:15px;font-weight:700">${esc(r.nome)}</div><div style="font-size:12px">${r.ano} · meta ${S.dados.meta_semanal_horas}h/semana</div></div></div>
     <table style="width:100%;border-collapse:collapse"><thead><tr>${['Data', 'Função', 'Chegada', 'Saída', 'Horas', 'Previsto', 'Dif.', 'Lançado por'].map(h => `<th style="${T};background:#EEF0F3">${h}</th>`).join('')}</tr></thead><tbody>
-    ${meus.map(e => `<tr><td style="${T}">${DIAS[s2d(e.data).getDay()].slice(0, 3)} ${ddmm(e.data)}</td><td style="${T}">${FUNC[e.tipo].n}</td><td style="${T}">${e.com_horario ? e.chegada || '—' : ''}</td><td style="${T}">${e.com_horario ? e.saida || '—' : ''}</td><td style="${T}">${!e.com_horario ? '' : e.minutos == null ? (e.pendente ? 'pendente' : '—') : fmtMin(e.minutos, false)}</td><td style="${T}">${e.com_horario ? fmtMin(e.prev_min, false) : ''}</td><td style="${T}">${e.minutos == null ? '' : fmtMin(e.minutos - e.prev_min)}</td><td style="${T}">${esc([e.chegada_por, e.saida_por].filter((v, i, a) => v && a.indexOf(v) === i).join(', '))}</td></tr>`).join('') || `<tr><td style="${T}" colspan="8">Nada registrado no mês.</td></tr>`}
+    ${meus.map(e => `<tr><td style="${T}">${DIAS[s2d(e.data).getDay()].slice(0, 3)} ${ddmm(e.data)}</td><td style="${T}">${FUNC[e.tipo].n}${!e.com_horario && e.obs ? ' – ' + esc(e.obs) : ''}</td><td style="${T}">${e.com_horario ? e.chegada || '—' : ''}</td><td style="${T}">${e.com_horario ? e.saida || '—' : ''}</td><td style="${T}">${!e.com_horario ? '' : e.minutos == null ? (e.pendente ? 'pendente' : '—') : fmtMin(e.minutos, false)}</td><td style="${T}">${e.com_horario ? fmtMin(e.prev_min, false) : ''}</td><td style="${T}">${e.minutos == null ? '' : fmtMin(e.minutos - e.prev_min)}</td><td style="${T}">${esc([e.chegada_por, e.saida_por].filter((v, i, a) => v && a.indexOf(v) === i).join(', '))}</td></tr>`).join('') || `<tr><td style="${T}" colspan="8">Nada registrado no mês.</td></tr>`}
     <tr><th style="${T}" colspan="4">Total do mês · ${folgas} folga${folgas === 1 ? '' : 's'}</th><th style="${T}">${fmtMin(tot, false)}</th><th style="${T}">${fmtMin(prev, false)}</th><th style="${T}">${fmtMin(tot - prev)}</th><th style="${T}"></th></tr></tbody></table>
     <div style="margin-top:12px;font-weight:700;font-size:13px">Semanas</div>
     <table style="width:100%;border-collapse:collapse"><thead><tr>${['Semana', 'Realizado', 'Meta', 'Saldo da semana', 'Folgas'].map(h => `<th style="${T};background:#EEF0F3">${h}</th>`).join('')}</tr></thead><tbody>
@@ -892,12 +899,18 @@ function telaAjustes() {
   <div class="main">
     <h3>Tamanho da letra (neste aparelho)</h3>
     <div class="zoombtns">${ZOOMS.map(([z, n]) => `<button data-zoom="${z}" class="${z === zAtual ? 'on' : ''}" style="font-size:${13 * z}px">${n}</button>`).join('')}</div>
+    <h3>Planilha da escala</h3>
+    <div class="card" style="border:1.5px dashed #9AA4AF;background:#FAFBFC;display:flex;flex-direction:column;gap:10px">
+      <div><div style="font-weight:600;font-size:14px">Importar escala do Excel</div><div class="sub" style="font-size:12px">Uma linha por residente e dia: Data, Função, Residente, Ano.</div></div>
+      <div class="row"><label class="btn" style="flex:1;display:flex;align-items:center;justify-content:center">Enviar planilha<input type="file" id="xl" accept=".xlsx,.xls,.csv" hidden></label><button class="btn sec" style="flex:1" id="modelo">Baixar modelo</button></div>
+    </div>
     <h3>Carga horária</h3>
     <div class="list">
       <div class="li"><span>Meta semanal</span>${adm ? `<button class="btn sec sm" id="meta">${S.dados.meta_semanal_horas}h</button>` : `<b>${S.dados.meta_semanal_horas}h</b>`}</div>
       ${ORDEM_COM.filter(t => t !== 'sabado24' && t !== 'domingo24').map(t => `<div class="li"><span>${FUNC[t].n}</span><span class="sub">${HORARIO[t]}</span></div>`).join('')}
       <div class="li"><span>Folga</span><span class="sub" style="font-size:12px;text-align:right">sem horário · não reduz a meta</span></div>
-      <div class="li"><span>Estágio fora / férias</span><span class="sub" style="font-size:12px;text-align:right">sem horário · reduz a meta</span></div>
+      <div class="li"><span>Falta sem justificativa</span><span class="sub" style="font-size:12px;text-align:right">sem horário · não reduz a meta</span></div>
+      <div class="li"><span>Estágio fora, férias, outros (atestado) e falta justificada</span><span class="sub" style="font-size:12px;text-align:right">sem horário · reduz a meta</span></div>
     </div>
     <h3>Residentes (${ativos().length} ativos · ${porAno('R1')} R1, ${porAno('R2')} R2, ${porAno('R3')} R3)</h3>
     <div class="list">${ativos().map(r => `<a class="li" href="javascript:void 0" data-editres="${r.id}"><span>${esc(r.nome)} <span class="tag">${r.ano}</span></span><span class="sub" style="font-size:12px">desde ${ddmmyy(r.inicio_controle)} ›</span></a>`).join('')}
@@ -984,7 +997,7 @@ function ligarEventos(app, tela) {
   if ($('#virada')) $('#virada').onclick = async () => { if (await confirmar('Fazer a virada de ano?', 'R1 → R2, R2 → R3 e R3 → formados (inativos). Confira antes: não há como desfazer automaticamente.', 'Fazer a virada') !== null) acao(() => rpc('virada_ano', { p_token: S.token }), 'Virada feita').catch(() => {}); };
   if ($('#meuPin')) $('#meuPin').onclick = () => modal(`<h2>Alterar meu PIN</h2><label class="f">PIN atual<input id="pa" type="password" inputmode="numeric" maxlength="8"></label><label class="f">Novo PIN (4 a 8 números)<input id="pn" type="password" inputmode="numeric" maxlength="8"></label><div class="row"><button class="btn sec" style="flex:1" data-fechar>Cancelar</button><button class="btn" style="flex:1" id="ps">Salvar</button></div>`,
     (el, close) => { $('#ps', el).onclick = () => acao(() => rpc('alterar_meu_pin', { p_token: S.token, p_atual: $('#pa', el).value, p_novo: $('#pn', el).value }), 'PIN alterado').then(close, () => {}); });
-  if ($('#sair')) $('#sair').onclick = async () => { try { await rpc('sair', { p_token: S.token }); } catch (e) {} localStorage.removeItem('ponto_token'); S.token = null; S.dados = null; S.me = null; S.precisaConfig = undefined; location.hash = '#hoje'; render(); };
+  if ($('#sair')) $('#sair').onclick = async () => { try { await rpc('sair', { p_token: S.token }); } catch (e) {} localStorage.removeItem('ponto_token'); S.token = null; S.dados = null; S.me = null; S.precisaConfig = undefined; location.hash = '#escala'; render(); };
   on('[data-hacao]', b => { S.histAcao = b.dataset.hacao || null; recarregar(); });
   if ($('#hper')) $('#hper').onchange = e => { S.histPer = e.target.value; S.histVal = ''; if (['dia', 'mes', 'ano'].includes(S.histPer)) render(); else recarregar(); };
   if ($('#hval')) $('#hval').onchange = e => { S.histVal = e.target.value; recarregar(); };
